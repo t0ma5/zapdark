@@ -77,6 +77,8 @@ without a camera. `typing`, `mention`, and
 everyone suggestion at the top of the composer list.
 Use `--demo-page blocked` to preview a blocked conversation, `blocked-contacts`
 for the privacy list, or `block-confirm` for its confirmation.
+Use `--demo-page plain` for the README's picture: plain contact colours and a
+chat of words alone.
 Use `--demo-page chat-menu` to preview the compact chat context menu,
 `--demo-page archive-failed` to simulate a failed archive request while
 keeping the chat open and showing the retry error,

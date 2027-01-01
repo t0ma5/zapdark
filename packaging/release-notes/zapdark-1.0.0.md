@@ -1,6 +1,6 @@
 The first release of ZapDark: a small, fast WhatsApp app for Windows on ARM. It is a fork of [ZapFast](https://github.com/crmne/zapfast) 0.23.0 by Carmine Paolino, with a dark, flat look and less in it.
 
-![A chat in ZapDark, with the list of chats beside it](https://raw.githubusercontent.com/t0ma5/zapdark/1.0.0/docs/pictures/chats.png)
+![A chat in ZapDark, with the list of chats beside it](https://raw.githubusercontent.com/t0ma5/zapdark/zapdark/docs/pictures/chats.png)
 
 **Download:** [ZapDark for Windows on ARM](https://github.com/t0ma5/zapdark/releases/download/1.0.0/ZapDark-1.0.0-windows-arm64.zip). Unpack it where you like and open `ZapDark.exe`. Windows may warn you, because the app is not signed: choose **More info**, then **Run anyway**. To update, put the new `ZapDark.exe` in the place of the old one. Your chats and settings stay.
 

@@ -124,6 +124,7 @@ jobs:
           }
           shot chat-dark chat 1280x800
           shot chat-light chat,light 1280x800
+          shot readme plain 1280x800
           shot chat-narrow chat 420x800
           shot settings settings 1000x1000
           shot settings-light settings,light 1000x1000

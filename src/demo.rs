@@ -1658,6 +1658,93 @@ fn animated_sticker_sample(app: &mut App) {
     app.stickers = animated.into_iter().chain(app.stickers.clone()).collect();
 }
 
+/// The README's picture: one plain colour for each person, nothing unread, and
+/// an open chat of words alone.
+fn plain_sample(app: &mut App) {
+    const COLOURS: [[u8; 3]; 8] = [
+        [0x5B, 0x8D, 0xB8],
+        [0xC9, 0x88, 0x5A],
+        [0x6F, 0xA2, 0x87],
+        [0x9A, 0x7F, 0xB5],
+        [0xC7, 0x7B, 0x86],
+        [0xC4, 0xA9, 0x5B],
+        [0x5F, 0xA3, 0xA8],
+        [0x8A, 0x8F, 0x98],
+    ];
+    let dir = app.dirs.avatar_cache_dir();
+    let people = sample_ids().into_iter().chain(std::iter::once(ME));
+    for (index, id) in people.enumerate() {
+        let index = if id == ME { 7 } else { index % 7 };
+        let path = dir.join(format!("demo-plain-{index}.png"));
+        let picture = image::RgbImage::from_pixel(64, 64, image::Rgb(COLOURS[index]));
+        if picture.save(&path).is_ok() {
+            app.adopt_avatar(id, path);
+        }
+    }
+    app.typing.clear();
+    for chat in &mut app.chats {
+        chat.unread = 0;
+        chat.marked_unread = false;
+        chat.unread_mention = None;
+    }
+    let ada = SAMPLES[0].id;
+    // Whole minutes, so that the messages of one share its time.
+    let end = crate::util::now() / 60 * 60 - 60;
+    let lines = [
+        (false, 6, "Are you coming to the talk tonight?"),
+        (false, 6, "It starts at seven"),
+        (false, 6, "I can keep a seat for you"),
+        (true, 4, "Yes, please!"),
+        (
+            true,
+            3,
+            "Is this the right place? https://www.example.com/events/2027/january/science/evening-talk",
+        ),
+        (
+            false,
+            2,
+            "That's the one. Second floor, *not* the big hall",
+        ),
+        (false, 2, "They moved it this morning"),
+        (true, 1, "Good to know, thanks"),
+        (true, 1, "I'll bring the notes you asked for"),
+        (false, 0, "Perfect. See you at seven then"),
+    ];
+    let messages: Vec<Message> = lines
+        .iter()
+        .enumerate()
+        .map(|(index, (from_me, minutes, text))| {
+            message(
+                ada,
+                &format!("plain-{index}"),
+                *from_me,
+                end - minutes * 60 + index as i64,
+                Content::text(*text),
+            )
+        })
+        .collect();
+    if let Some(chat) = app.chats.iter_mut().find(|chat| chat.id == ada)
+        && let Some(last) = messages.last()
+    {
+        chat.last_activity = last.timestamp;
+        chat.last = Some(crate::model::LastMessage {
+            labelled: last.content.labelled(),
+            missed_call: last.content.is_missed_call(),
+            from_me: last.from_me,
+            sender: last.sender.clone(),
+            sender_name: last.sender_name.clone(),
+            summary: last.summary(),
+            full: last.content.full_summary(),
+            status: last.status,
+        });
+    }
+    if let Some(conversation) = app.conversations.get_mut(ada) {
+        conversation.messages = messages;
+    }
+    app.open_chat = Some(ada.into());
+    app.scroll_to_bottom = true;
+}
+
 /// Applies the UI state selected by `--demo-page`.
 fn interactive_sample(app: &mut App, with_image: bool) {
     use crate::model::{InteractiveButton, InteractiveCard};
@@ -2917,6 +3004,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
             "phone-menu" => phone_menu_sample(app),
             "short-chat" => short_chat_sample(app),
             "chat-menu" => app.open_chat_menu = Some(app.chats[0].id.clone()),
+            "plain" => plain_sample(app),
             "archive-failed" => {
                 let (backend, events) = crate::backend::Backend::detached();
                 app.backend = backend;
@@ -12394,6 +12482,7 @@ mod tests {
             "blocked-contacts",
             "block-confirm",
             "chat-menu",
+            "plain",
             "archive-failed",
             "archive-failed,light",
             "chat-header-menu",
