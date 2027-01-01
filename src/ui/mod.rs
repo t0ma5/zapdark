@@ -1083,7 +1083,7 @@ fn window_chrome(app: &mut App, ui: &mut egui::Ui) {
     }
     // In full screen there are no window buttons, and the viewer draws its X.
     if theme::caption_footprint(ui.ctx()).height > 0.0 {
-        photo_corner(app, ui.ctx(), layout);
+        photo_corner(app, ui.ctx(), &layout);
     }
     fastframe_titlebar::resize(ui);
 }
