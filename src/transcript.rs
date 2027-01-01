@@ -98,6 +98,9 @@ pub struct Row {
     /// The body with the marks it was written with, for a copy of all of it.
     pub source: Option<String>,
     pub placements: Vec<String>,
+    /// Character ranges of the links the body shows short, with each whole
+    /// address.
+    pub links: Vec<(std::ops::Range<usize>, String)>,
     /// Non-text message description:
     /// "\[photo\]", "\[video\]", "\[document: notes.pdf\]", and so on.
     pub marker: Option<String>,
@@ -127,23 +130,50 @@ impl Row {
         line
     }
 
-    /// Returns the body from `start` with emoji placeholders restored, or,
-    /// where that is all of it, as it was written.
+    /// Whether all of a link that is drawn short is in `segment`, the part of
+    /// the body from `start`.
+    fn holds_link(&self, start: usize, segment: &str) -> bool {
+        if self.links.is_empty() {
+            return false;
+        }
+        let first = self.body[..start].chars().count();
+        let last = first + segment.chars().count();
+        self.links
+            .iter()
+            .any(|(range, _)| first <= range.start && range.end <= last)
+    }
+
+    /// Returns the body from `start` with emoji placeholders and the links in
+    /// it restored, or, where that is all of it, as it was written.
     fn restored(&self, start: usize, segment: &str) -> String {
         if segment.len() == self.body.len()
             && let Some(source) = &self.source
         {
             return source.clone();
         }
-        if self.placements.is_empty() {
+        if self.placements.is_empty() && self.links.is_empty() {
             return segment.to_owned();
         }
+        let first = self.body[..start].chars().count();
+        let last = first + segment.chars().count();
         let mut next = self.body[..start]
             .chars()
             .filter(|&c| c == crate::emoji::PLACEHOLDER)
             .count();
         let mut out = String::with_capacity(segment.len());
-        for character in segment.chars() {
+        for (at, character) in (first..).zip(segment.chars()) {
+            // A link is whole again once all of what it shows is copied.
+            if let Some((range, link)) = self
+                .links
+                .iter()
+                .find(|(range, _)| range.contains(&at) && first <= range.start && range.end <= last)
+            {
+                if at == range.start {
+                    out.push_str(link);
+                }
+                next += usize::from(character == crate::emoji::PLACEHOLDER);
+                continue;
+            }
             if character == crate::emoji::PLACEHOLDER {
                 match self.placements.get(next) {
                     Some(emoji) => out.push_str(emoji),
@@ -158,11 +188,26 @@ impl Row {
     }
 }
 
-/// Restores emoji and adds headers for multi-message selections. Returns
-/// `None` for unrelated or unchanged copied text.
+/// Restores emoji and links, and adds headers for multi-message selections.
+/// Returns `None` for unrelated or unchanged copied text.
 pub fn refine(copied: &str, rows: &[Row]) -> Option<String> {
     if let Some(annotated) = annotate(copied, rows) {
         return Some(annotated);
+    }
+    // Two different links can look the same once they are short. Where the
+    // text does not say which one was copied, it stays as it was drawn: never
+    // the address of another message.
+    let places = || {
+        rows.iter().flat_map(|row| {
+            row.body
+                .match_indices(copied)
+                .map(move |(start, part)| (row, start, part))
+        })
+    };
+    if places().any(|(row, start, part)| row.holds_link(start, part)) {
+        let mut restored = places().map(|(row, start, part)| row.restored(start, part));
+        let first = restored.next()?;
+        return restored.all(|other| other == first).then_some(first);
     }
     // All of one message is copied as it was written.
     if let Some(source) = rows
@@ -303,6 +348,35 @@ mod tests {
                  [18:27, 8/30/2026] Carmine: Sure"
             )
         );
+    }
+
+    /// A link that is drawn short is copied whole, and never as the address of
+    /// another link that looks the same.
+    #[test]
+    fn a_short_link_is_copied_whole() {
+        let link = |body: &str, whole: &str| Row {
+            body: format!("see {body} now"),
+            links: vec![(4..4 + body.chars().count(), whole.to_owned())],
+            ..Default::default()
+        };
+        let mut rows = vec![
+            link("example.com/a", "https://www.example.com/a"),
+            link("example.com/news/…/end", "https://example.com/news/1/end"),
+        ];
+        assert_eq!(
+            refine("example.com/a", &rows).as_deref(),
+            Some("https://www.example.com/a")
+        );
+        assert_eq!(
+            refine("see example.com/news/…/end", &rows).as_deref(),
+            Some("see https://example.com/news/1/end")
+        );
+        assert_eq!(refine("ple.com/a now", &rows), None, "half a link");
+        rows.push(link(
+            "example.com/news/…/end",
+            "https://example.com/news/2/end",
+        ));
+        assert_eq!(refine("example.com/news/…/end", &rows), None, "which one?");
     }
 
     #[test]

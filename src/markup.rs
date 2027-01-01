@@ -42,6 +42,9 @@ pub struct Text {
     pub links: Vec<(Range<usize>, String)>,
     /// Character ranges linked to a person's mention token.
     pub mentions: Vec<(Range<usize>, String)>,
+    /// Character ranges of the web addresses drawn short, with each address
+    /// as it was written.
+    shortened: Vec<(Range<usize>, String)>,
     /// Whether the message is emoji-only and should use a larger size.
     pub big: bool,
     accessible_text: String,
@@ -51,6 +54,18 @@ impl Text {
     /// Emoji sequences represented by placeholder glyphs.
     pub fn placements(&self) -> &[String] {
         &self.placements
+    }
+
+    /// Web addresses drawn short, as they were written.
+    pub fn shortened(&self) -> &[(Range<usize>, String)] {
+        &self.shortened
+    }
+
+    /// Whether the address at `range` is drawn with its middle left out.
+    pub fn is_cut(&self, range: &Range<usize>) -> bool {
+        self.shortened.iter().any(|(short, whole)| {
+            short == range && crate::link_tidy::shown(whole).contains('…')
+        })
     }
 
     /// Returns the link at a character index.
@@ -107,6 +122,7 @@ pub fn layout(
         placements: prepared.placements.clone(),
         links: prepared.links.clone(),
         mentions: prepared.mentions.clone(),
+        shortened: prepared.shortened.clone(),
         big: prepared.big,
         accessible_text: prepared.accessible_text.clone(),
     }
@@ -118,6 +134,7 @@ struct Prepared {
     placements: Vec<String>,
     links: Vec<(Range<usize>, String)>,
     mentions: Vec<(Range<usize>, String)>,
+    shortened: Vec<(Range<usize>, String)>,
     big: bool,
     accessible_text: String,
 }
@@ -201,6 +218,7 @@ fn prepare(ui: &egui::Ui, text: &str, mentions: &[Mention], style: &Style) -> Pr
     let mut placements = Vec::new();
     let mut links = Vec::new();
     let mut mention_ranges = Vec::new();
+    let mut shortened = Vec::new();
     let mut characters = 0;
     for span in parse(text, mentions) {
         let font_id = if span.mono {
@@ -236,7 +254,18 @@ fn prepare(ui: &egui::Ui, text: &str, mentions: &[Mention], style: &Style) -> Pr
             ..Default::default()
         };
         let before = characters;
-        let after = before + emoji::append(ui, &mut job, &mut placements, &span.text, &format);
+        let web = span
+            .link
+            .as_deref()
+            .is_some_and(|link| !link.starts_with("mailto:") && !link.starts_with("tel:"));
+        let short = web
+            .then(|| crate::link_tidy::shown(&span.text))
+            .filter(|short| *short != span.text);
+        let drawn = short.as_deref().unwrap_or(&span.text);
+        let after = before + emoji::append(ui, &mut job, &mut placements, drawn, &format);
+        if short.is_some() {
+            shortened.push((before..after, span.text.clone()));
+        }
         if let Some(url) = span.link {
             links.push((before..after, url));
         }
@@ -259,6 +288,7 @@ fn prepare(ui: &egui::Ui, text: &str, mentions: &[Mention], style: &Style) -> Pr
         placements,
         links,
         mentions: mention_ranges,
+        shortened,
         big,
         accessible_text: plain(text, mentions),
     }

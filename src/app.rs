@@ -584,9 +584,11 @@ pub enum LinkPreviewState {
     Dismissed,
 }
 
-/// The composer's link that a preview would be made for.
+/// The composer's link that a preview would be made for, as it will be sent:
+/// without its trackers.
 fn composer_link(text: &str) -> Option<String> {
-    crate::safety::first_link(text).filter(|url| crate::safety::preview_url(url).is_some())
+    let clean = crate::link_tidy::clean_text(text);
+    crate::safety::first_link(clean.as_deref().unwrap_or(text)).filter(|url| crate::safety::preview_url(url).is_some())
 }
 
 /// One chat in the list of every account's unread chats, written in its
@@ -8751,6 +8753,7 @@ impl App {
         if text.is_empty() {
             return;
         }
+        let text = crate::link_tidy::clean_text(&text).unwrap_or(text);
         if self.picker == Some(PickerTab::Emoji) {
             self.picker = None;
         }
@@ -8988,6 +8991,7 @@ impl App {
         // The reply travels with the first attachment, like the caption.
         let mut quoting = self.reply_to.take();
         let caption = caption.trim().to_owned();
+        let caption = crate::link_tidy::clean_text(&caption).unwrap_or(caption);
         let (caption, mentions) = self.encode_composer_mentions(&chat, caption);
         let caption = Some(caption).filter(|text| !text.is_empty());
         let mut caption = caption;
@@ -28219,6 +28223,28 @@ mod tests {
             Command::SendText { preview, .. } => Some(preview),
             _ => None,
         })
+    }
+
+    /// Trackers go from a message's links as it is sent.
+    #[test]
+    fn a_sent_link_loses_its_trackers() {
+        let mut app = app();
+        let (backend, mut commands) = Backend::recording();
+        app.backend = backend;
+        app.chats
+            .push(Chat::new(PREVIEW_CHAT.into(), "Fixture".into()));
+        app.send_text(
+            PREVIEW_CHAT.into(),
+            "see https://example.com/a?id=7&utm_source=x".into(),
+            None,
+        );
+        let sent = std::iter::from_fn(|| commands.try_recv().ok()).find_map(|command| {
+            match command {
+                Command::SendText { text, .. } => Some(text),
+                _ => None,
+            }
+        });
+        assert_eq!(sent.as_deref(), Some("see https://example.com/a?id=7"));
     }
 
     /// A link typed in the composer is asked for once the text has rested

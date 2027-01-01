@@ -1976,6 +1976,20 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
                                 } else {
                                     crate::i18n::gettext(app.locale, "Add a caption")
                                 };
+                                // Pasted links lose their trackers here, so
+                                // the draft shows what will be sent.
+                                if ui.memory(|memory| memory.has_focus(id)) {
+                                    ui.input_mut(|input| {
+                                        for event in &mut input.events {
+                                            if let egui::Event::Paste(text) = event
+                                                && let Some(clean) =
+                                                    crate::link_tidy::clean_text(text)
+                                            {
+                                                *text = clean;
+                                            }
+                                        }
+                                    });
+                                }
                                 let mut output = egui::TextEdit::multiline(&mut app.composer)
                                     .id(id)
                                     .frame(Frame::NONE.inner_margin(margin))
@@ -6072,6 +6086,7 @@ fn message_copy_row(
         body,
         source: None,
         placements,
+        links: Vec::new(),
         marker,
         reactions,
         quote,
@@ -11400,6 +11415,7 @@ fn rich_body(
         );
         // Only a selection can be copied from here.
         row.source = selection_alive.then(|| markup::source(text, &mentions));
+        row.links = laid.shortened().to_vec();
         copy_rows
             .lock()
             .unwrap_or_else(|p| p.into_inner())
@@ -11679,6 +11695,15 @@ fn rich_body(
         && let Some(url) = link_at_pos(&laid, origin, pos)
     {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        // A link cut in the middle says where it goes while it is pointed at.
+        if laid
+            .links
+            .iter()
+            .filter(|(_, link)| link == url)
+            .any(|(range, _)| laid.is_cut(range))
+        {
+            response.clone().on_hover_text_at_pointer(url);
+        }
         if !url.starts_with("tel:") && response.clicked() {
             actions.push(Action::OpenUrl(url.to_owned()));
         }

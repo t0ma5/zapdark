@@ -103,6 +103,12 @@ a preview. If your phone has **Privacy > Advanced > Disable link previews** on,
 ZapFast makes no previews either, and it makes none until it has read that
 setting from your phone.
 
+Links you paste or send lose known tracking parameters (`utm_source`, `fbclid`
+and the like) and AMP wrappers, without asking any site. Long links are drawn
+short, with the middle left out and the site always whole. A click, **Copy
+link** and a copied message use the whole address, and pointing at a cut link
+shows it.
+
 Right-click a message to reply, react with any emoji, edit, forward, delete, or
 check when it was sent, delivered, and read. Empty space beside a bubble opens
 that message's menu too. Only the chat background outside message rows, such as
