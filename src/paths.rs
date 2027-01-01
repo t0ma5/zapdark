@@ -195,7 +195,7 @@ impl AppDirs {
         if !pending.is_empty() && dest.session_db().exists() && !interrupted {
             log::warn!(
                 "single-account files beside a linked account folder are left alone: an older \
-                 ZapFast may still be installed"
+                 ZapDark may still be installed"
             );
             return Ok(());
         }
@@ -237,7 +237,7 @@ impl AppDirs {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::AlreadyExists,
                 format!(
-                    "{} holds a single-account setup, but {} already exists. Nothing was moved; move one of them away and start ZapFast again",
+                    "{} holds a single-account setup, but {} already exists. Nothing was moved; move one of them away and start ZapDark again",
                     self.state.display(),
                     blocked[0].display()
                 ),
@@ -275,7 +275,7 @@ impl AppDirs {
 
     /// Current-run log, replaced at startup.
     pub fn log_file(&self) -> PathBuf {
-        self.state.join("zapfast.log")
+        self.state.join("zapdark.log")
     }
 
     /// Panic log written before process exit.

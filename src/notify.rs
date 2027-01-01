@@ -962,7 +962,7 @@ mod tests {
         notifications.show(
             crate::i18n::Locale::default(),
             "Ada Lovelace".into(),
-            "A test from ZapFast, with a picture".into(),
+            "A test from ZapDark, with a picture".into(),
             picture,
             NotificationSound::System,
             NotificationTarget {
@@ -984,11 +984,11 @@ mod tests {
             chat: "1@s.whatsapp.net".into(),
             message: Some("m1".into()),
         };
-        let click = Click::new(target.clone(), Some("gnome-shell/ZapFast/42".into()));
+        let click = Click::new(target.clone(), Some("gnome-shell/ZapDark/42".into()));
         assert_eq!(click.target, target);
         assert_eq!(
             click.activation,
-            Some(ActivationToken::new("gnome-shell/ZapFast/42".into()))
+            Some(ActivationToken::new("gnome-shell/ZapDark/42".into()))
         );
         assert!(
             !format!("{click:?}").contains("gnome-shell"),

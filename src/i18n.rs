@@ -42,8 +42,12 @@ fn named(text: Cow<'static, str>) -> Cow<'static, str> {
 }
 
 fn renamed(text: Cow<'static, str>) -> Cow<'static, str> {
-    if text.contains("ZapFast") {
-        Cow::Owned(text.replace("ZapFast", "ZapDark"))
+    // The command's name too, in "Run zapfast reload-themes".
+    if text.contains("ZapFast") || text.contains("zapfast") {
+        Cow::Owned(
+            text.replace("ZapFast", "ZapDark")
+                .replace("zapfast", "zapdark"),
+        )
     } else {
         text
     }
@@ -231,6 +235,7 @@ mod tests {
     #[test]
     fn the_app_is_called_zapdark() {
         assert_eq!(renamed("Lock ZapFast".into()), "Lock ZapDark");
+        assert_eq!(renamed("Run zapfast x".into()), "Run zapdark x");
         assert!(matches!(renamed("Chats".into()), Cow::Borrowed("Chats")));
     }
 

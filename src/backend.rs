@@ -131,7 +131,7 @@ mod tests {
             pairing_phone: Some(phone.into()),
         };
 
-        // The previous Debug formatting leaked every field into zapfast.log.
+        // The previous Debug formatting leaked every field into zapdark.log.
         let previous = format!("link: {status:?}");
         assert!(previous.contains(qr));
         assert!(previous.contains(code));
@@ -2383,7 +2383,7 @@ impl Backend {
         };
         while !thread.is_finished() {
             if Instant::now() >= deadline {
-                log::warn!("the backend was still busy when ZapFast quit");
+                log::warn!("the backend was still busy when ZapDark quit");
                 return false;
             }
             std::thread::sleep(Duration::from_millis(10));

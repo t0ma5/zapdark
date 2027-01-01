@@ -22420,7 +22420,7 @@ mod tests {
             "DROP", "ALTER", "BEGIN",
         ];
         // Only logged by the worker, so never shown.
-        const ONLY_LOGGED: [&str; 1] = ["Only packs made in ZapFast can change"];
+        const ONLY_LOGGED: [&str; 1] = ["Only packs made in ZapDark can change"];
         const SAID: &str = include_str!("worker.rs");
         for source in [
             include_str!("../archive/encryption.rs"),
@@ -22649,9 +22649,9 @@ mod tests {
             .handle_command(Command::SetDownloadFolder(Some(root.path().to_owned())))
             .await;
         for name in others {
-            assert!(root.path().join(name).exists(), "{name} is not ZapFast's");
+            assert!(root.path().join(name).exists(), "{name} is not ZapDark's");
         }
-        assert!(!ours.exists(), "ZapFast's own leftover is swept");
+        assert!(!ours.exists(), "ZapDark's own leftover is swept");
     }
 
     /// A local staging failure switches to a writable cache before any network transfer.

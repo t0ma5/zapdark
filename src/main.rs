@@ -145,20 +145,20 @@ fn control(command: &Control, sent: single_instance::Sent) -> (i32, Option<Strin
         (_, Sent::Taken) | (Control::Quit, Sent::NotRunning) => (0, None),
         (Control::ReloadThemes, Sent::NotRunning) => (
             1,
-            Some("ZapFast is not running, so there are no themes to reload.".to_owned()),
+            Some("ZapDark is not running, so there are no themes to reload.".to_owned()),
         ),
         (Control::ReloadThemes, Sent::Older) => (
             1,
-            Some("The running ZapFast is too old to reload themes from the command line.".to_owned()),
+            Some("The running ZapDark is too old to reload themes from the command line.".to_owned()),
         ),
         (Control::Quit, Sent::Older) => (
             1,
             Some(
-                "The running ZapFast is too old to quit from the command line; use Quit in its tray menu."
+                "The running ZapDark is too old to quit from the command line; use Quit in its tray menu."
                     .to_owned(),
             ),
         ),
-        (_, Sent::Failed(error)) => (1, Some(format!("Could not reach the running ZapFast: {error}"))),
+        (_, Sent::Failed(error)) => (1, Some(format!("Could not reach the running ZapDark: {error}"))),
     }
 }
 
@@ -236,7 +236,7 @@ fn run() -> eframe::Result<()> {
         && target.is_none()
         && invite.is_none()
     {
-        eprintln!("ZapFast cannot read a phone number or group invite link from {argument}");
+        eprintln!("ZapDark cannot read a phone number or group invite link from {argument}");
         std::process::exit(2);
     }
     let waker = backend::Waker::default();
@@ -260,12 +260,12 @@ fn run() -> eframe::Result<()> {
             single_instance::Outcome::Surfaced
                 if cli.start_hidden && target.is_none() && invite.is_none() =>
             {
-                eprintln!("ZapFast is already running");
+                eprintln!("ZapDark is already running");
                 return Ok(());
             }
             single_instance::Outcome::Surfaced => {
                 eprintln!(
-                    "ZapFast or FastsApp is already running; asked it to {}",
+                    "ZapDark is already running; asked it to {}",
                     if target.is_some() {
                         "open the chat"
                     } else if invite.is_some() {
@@ -278,13 +278,13 @@ fn run() -> eframe::Result<()> {
             }
             single_instance::Outcome::Outdated => {
                 eprintln!(
-                    "ZapFast is already running, but that copy is too old to open the link; \
+                    "ZapDark is already running, but that copy is too old to open the link; \
                      asked it to show its window instead. Quit it and try again to open the link."
                 );
                 return Ok(());
             }
             single_instance::Outcome::Unanswered => {
-                eprintln!("ZapFast is already running but did not answer");
+                eprintln!("ZapDark is already running but did not answer");
                 return Ok(());
             }
         }
@@ -1232,7 +1232,7 @@ mod startup_failure_tests {
 
     #[test]
     fn a_graphics_failure_names_the_driver_requirement_and_the_details() {
-        let log = std::path::Path::new("C:/zapfast/zapfast.log");
+        let log = std::path::Path::new("C:/zapfast/zapdark.log");
         let text = startup_failure_text(
             ENGLISH,
             true,
@@ -1251,7 +1251,7 @@ mod startup_failure_tests {
             ENGLISH,
             false,
             "The directory is not writable",
-            std::path::Path::new("zapfast.log"),
+            std::path::Path::new("zapdark.log"),
         );
         assert!(text.starts_with("ZapFast could not start."));
         assert!(!text.contains("OpenGL"));
@@ -1266,10 +1266,10 @@ mod startup_failure_tests {
             ENGLISH,
             false,
             "could not read {log}",
-            std::path::Path::new("zapfast.log"),
+            std::path::Path::new("zapdark.log"),
         );
         assert!(text.contains("Details: could not read {log}"));
-        assert_eq!(text.matches("zapfast.log").count(), 1);
+        assert_eq!(text.matches("zapdark.log").count(), 1);
     }
 
     /// The log's path is shown as it came too, even when a folder of it
@@ -1280,10 +1280,10 @@ mod startup_failure_tests {
             ENGLISH,
             false,
             "The directory is not writable",
-            std::path::Path::new("C:/Users/{details}/zapfast.log"),
+            std::path::Path::new("C:/Users/{details}/zapdark.log"),
         );
         assert!(
-            text.contains("The log may say more: C:/Users/{details}/zapfast.log"),
+            text.contains("The log may say more: C:/Users/{details}/zapdark.log"),
             "{text}"
         );
         assert_eq!(text.matches("The directory is not writable").count(), 1);

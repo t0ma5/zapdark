@@ -35879,7 +35879,7 @@ mod app_lock_tests {
         app.recording = Some(Recorder::rehearsal());
         advance(&now, Duration::from_secs(61));
         app.background_frame(&ctx);
-        assert!(!app.app_lock.is_locked(), "recording is using ZapFast");
+        assert!(!app.app_lock.is_locked(), "recording is using ZapDark");
         app.recording = Some(Recorder::paused_rehearsal());
         advance(&now, Duration::from_secs(61));
         app.background_frame(&ctx);
