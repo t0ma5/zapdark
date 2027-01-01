@@ -1700,11 +1700,7 @@ fn plain_sample(app: &mut App) {
             3,
             "Is this the right place? https://www.example.com/events/2027/january/science/evening-talk",
         ),
-        (
-            false,
-            2,
-            "That's the one. Second floor, *not* the big hall",
-        ),
+        (false, 2, "That's the one. Second floor, *not* the big hall"),
         (false, 2, "They moved it this morning"),
         (true, 1, "Good to know, thanks"),
         (true, 1, "I'll bring the notes you asked for"),
