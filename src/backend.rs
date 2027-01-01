@@ -1492,15 +1492,6 @@ pub enum Command {
     },
     /// Ask GitHub whether a newer release exists.
     CheckForUpdates,
-    InspectUpdate,
-    DownloadUpdate {
-        release: crate::updates::Release,
-        source: crate::updates::Source,
-    },
-    InstallUpdate {
-        prepared: Box<crate::updates::Prepared>,
-        arguments: Vec<String>,
-    },
 }
 
 #[derive(Debug)]
@@ -1969,13 +1960,6 @@ pub enum Event {
     /// A check for a newer release than this build ended: the release if
     /// there is one, or why GitHub could not be asked.
     UpdateChecked(Result<Option<crate::updates::Release>, String>),
-    UpdateSupport(Result<crate::updates::Installation, String>),
-    UpdateProgress {
-        received: u64,
-        total: u64,
-    },
-    UpdateDownloaded(Result<Box<crate::updates::Prepared>, String>),
-    UpdateInstalling(Result<(), String>),
     /// A send was refused before anything left this computer. It returns
     /// what was being sent so the user loses neither text nor a recording.
     SendRefused {

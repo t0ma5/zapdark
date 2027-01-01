@@ -4637,10 +4637,6 @@ pub enum Action {
     Search(String),
     /// Asks GitHub for a newer release now, whatever the setting says.
     CheckForUpdates,
-    ShowUpdate,
-    CloseUpdate,
-    DownloadUpdate,
-    InstallUpdate,
     SetTheme(crate::settings::ThemeChoice),
     /// Draws the interface in the platform's font or in the bundled Inter.
     SetFont(crate::settings::FontChoice),

@@ -6978,3 +6978,30 @@ msgstr "Tomar foto (Intro)"
 
 msgid "Source code on GitHub"
 msgstr "Código fuente en GitHub"
+
+msgid "Asking GitHub"
+msgstr "Preguntando a GitHub"
+
+msgid "GitHub can't be reached, or has no answer now."
+msgstr "No se puede conectar con GitHub, o no responde ahora."
+
+msgid "Version {version} is out. Put it in the place of this one: your chats stay."
+msgstr "Ha salido la versión {version}. Ponla en el lugar de esta: tus chats se conservan."
+
+msgid "This is the latest version."
+msgstr "Esta es la última versión."
+
+msgid "Running version {version}. Asks GitHub for a newer one."
+msgstr "Versión {version}. Pregunta a GitHub si hay una más nueva."
+
+msgid "License"
+msgstr "Licencia"
+
+msgid "MIT. Based on {original} by {name}. Not connected to WhatsApp or Meta."
+msgstr "MIT. Basada en {original}, de {name}. Sin relación con WhatsApp ni Meta."
+
+msgid "A small, fast app for your WhatsApp chats. Your messages go straight to WhatsApp, end-to-end encrypted."
+msgstr "Una app pequeña y rápida para tus chats de WhatsApp. Tus mensajes van directos a WhatsApp, cifrados de extremo a extremo."
+
+msgid "It is not made by WhatsApp or Meta. Using it may be against WhatsApp's terms and could get an account suspended."
+msgstr "No la hacen WhatsApp ni Meta. Usarla puede ir contra las condiciones de WhatsApp y podría causar la suspensión de una cuenta."

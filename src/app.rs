@@ -1064,11 +1064,6 @@ pub struct App {
     pub update: Option<crate::updates::Release>,
     pub update_check: crate::updates::CheckState,
     last_update_check: Option<Instant>,
-    pub show_update: bool,
-    pub update_download: crate::updates::DownloadState,
-    pub update_support: Option<Result<crate::updates::Installation, String>>,
-    update_inspecting: bool,
-    pub update_arguments: Vec<String>,
     /// Whether to scroll the conversation to its newest message.
     pub scroll_to_bottom: bool,
     /// One-shot: an explicit jump (Ctrl+End, or the return-to-bottom button)
@@ -2192,11 +2187,6 @@ impl App {
             update: None,
             update_check: crate::updates::CheckState::default(),
             last_update_check: None,
-            show_update: false,
-            update_download: Default::default(),
-            update_support: None,
-            update_inspecting: false,
-            update_arguments: Vec::new(),
             scroll_to_bottom: true,
             scroll_to_bottom_forced: false,
             scroll_page: None,
@@ -6548,38 +6538,14 @@ impl App {
             }
             Event::UpdateChecked(Ok(found)) => {
                 self.update_check = crate::updates::CheckState::Checked;
+                // Settings says so, next to the button that asked.
                 if let Some(release) = found {
-                    if self.update.as_ref() != Some(&release) {
-                        self.toast(
-                            crate::i18n::gettext(self.locale, "ZapFast {} is available")
-                                .replace("{}", &release.version),
-                        );
-                    }
                     self.update = Some(release);
                 }
             }
             Event::UpdateChecked(Err(error)) => {
                 self.update_check = crate::updates::CheckState::Failed(error);
             }
-            Event::UpdateSupport(result) => {
-                self.update_support = Some(result);
-                self.update_inspecting = false;
-                self.maybe_download_update();
-            }
-            Event::UpdateProgress { received, total } => {
-                self.update_download =
-                    crate::updates::DownloadState::Downloading { received, total };
-            }
-            Event::UpdateDownloaded(result) => {
-                self.update_download = match result {
-                    Ok(prepared) => crate::updates::DownloadState::Ready(prepared),
-                    Err(error) => crate::updates::DownloadState::Failed(error),
-                };
-            }
-            Event::UpdateInstalling(result) => match result {
-                Ok(()) => self.actions.push(Action::Quit),
-                Err(error) => self.update_download = crate::updates::DownloadState::Failed(error),
-            },
             Event::SendRefused {
                 chat,
                 quoting,
@@ -9144,7 +9110,6 @@ impl App {
         {
             self.check_for_updates(now);
         }
-        self.maybe_download_update();
         if self.settings_dirty && self.last_settings_save.elapsed() > SETTINGS_SAVE_DELAY {
             self.save_settings();
         }
@@ -9185,8 +9150,7 @@ impl App {
     }
 
     /// Asks GitHub for a newer release, and starts the wait for the next
-    /// automatic check over. Finding one downloads nothing by itself: a copy
-    /// a package manager owns is still told to update through it.
+    /// automatic check over. Finding one downloads nothing.
     fn check_for_updates(&mut self, now: Instant) {
         if self.backend.is_offline() {
             return;
@@ -9202,47 +9166,6 @@ impl App {
         if to_phone != self.account().settings.save_contacts_to_phone {
             self.account_mut().settings.save_contacts_to_phone = to_phone;
             self.account_mut().mark_settings_dirty();
-        }
-    }
-
-    fn inspect_update(&mut self) {
-        if self.update_support.is_none() && !self.update_inspecting {
-            self.update_inspecting = true;
-            self.backend.send(Command::InspectUpdate);
-        }
-    }
-
-    fn maybe_download_update(&mut self) {
-        if !self.settings.check_for_updates
-            || !self.settings.download_updates_automatically
-            || self.update.is_none()
-            || !matches!(self.update_download, crate::updates::DownloadState::Idle)
-        {
-            return;
-        }
-        self.inspect_update();
-        if matches!(self.update_support, Some(Ok(_))) {
-            self.download_update();
-        }
-    }
-
-    fn download_update(&mut self) {
-        if !matches!(
-            self.update_download,
-            crate::updates::DownloadState::Idle | crate::updates::DownloadState::Failed(_)
-        ) || !matches!(self.update_support, Some(Ok(_)))
-        {
-            return;
-        }
-        if let Some(release) = self.update.clone() {
-            self.update_download = crate::updates::DownloadState::Downloading {
-                received: 0,
-                total: 0,
-            };
-            self.backend.send(Command::DownloadUpdate {
-                release,
-                source: crate::updates::Source::github(),
-            });
         }
     }
 
@@ -12314,29 +12237,6 @@ impl App {
                     self.check_for_updates(Instant::now());
                 }
             }
-            Action::ShowUpdate => {
-                self.show_update = self.update.is_some();
-                self.inspect_update();
-            }
-            Action::CloseUpdate => self.show_update = false,
-            Action::DownloadUpdate => self.download_update(),
-            Action::InstallUpdate => {
-                if matches!(
-                    self.update_download,
-                    crate::updates::DownloadState::Ready(_)
-                ) {
-                    let crate::updates::DownloadState::Ready(prepared) = std::mem::replace(
-                        &mut self.update_download,
-                        crate::updates::DownloadState::Installing,
-                    ) else {
-                        unreachable!()
-                    };
-                    self.backend.send(Command::InstallUpdate {
-                        prepared,
-                        arguments: self.update_arguments.clone(),
-                    });
-                }
-            }
             Action::SetTheme(choice) => {
                 self.settings.theme = choice;
                 self.settings.custom_theme = None;
@@ -15257,7 +15157,6 @@ impl App {
             && self.reaction_target.is_none()
             && self.recording.is_none()
             && !egui::Popup::is_any_open(ctx)
-            && !self.show_update
             && self
                 .open_chat
                 .as_deref()
@@ -25305,7 +25204,6 @@ mod tests {
         let newer = Release {
             version: "99.0.0".into(),
             url: "https://example.org/99".into(),
-            published_at: None,
         };
         for _ in 0..2 {
             app.apply(Action::CheckForUpdates, &ctx);
@@ -25316,46 +25214,8 @@ mod tests {
             app.handle_events();
             assert_eq!(app.update_check, CheckState::Checked);
             assert_eq!(app.update.as_ref(), Some(&newer));
-            assert_eq!(app.toasts.len(), 1, "a release is announced once");
+            assert!(app.toasts.is_empty(), "only Settings says so");
         }
-    }
-
-    #[test]
-    fn automatic_updates_require_opt_in_and_explicit_restart() {
-        use crate::updates::{DownloadState, Installation, Kind, Prepared};
-        let mut app = app();
-        let ctx = egui::Context::default();
-        app.update = Some(crate::updates::Release {
-            version: "99.0.0".into(),
-            url: "https://github.com/crmne/zapfast/releases/latest".into(),
-            published_at: None,
-        });
-        app.update_support = Some(Err("Use your package manager".into()));
-        app.settings.download_updates_automatically = true;
-        app.maybe_download_update();
-        assert!(matches!(app.update_download, DownloadState::Idle));
-        let installation = Installation {
-            executable: PathBuf::from("/fixture/zapfast"),
-            kind: Kind::Portable,
-        };
-        app.update_support = Some(Ok(installation.clone()));
-        app.settings.download_updates_automatically = false;
-        app.maybe_download_update();
-        assert!(matches!(app.update_download, DownloadState::Idle));
-        app.settings.download_updates_automatically = true;
-        app.maybe_download_update();
-        assert!(matches!(
-            app.update_download,
-            DownloadState::Downloading { .. }
-        ));
-        app.update_download =
-            DownloadState::Ready(Box::new(Prepared::sample(installation, "99.0.0")));
-        app.maybe_download_update();
-        assert!(matches!(app.update_download, DownloadState::Ready(_)));
-        assert!(!app.quit_requested);
-        app.apply(Action::InstallUpdate, &ctx);
-        assert!(matches!(app.update_download, DownloadState::Installing));
-        assert!(!app.quit_requested, "wait for the helper before closing");
     }
 
     #[test]

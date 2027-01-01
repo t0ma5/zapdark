@@ -121,8 +121,8 @@ keyring-core = "1"
 getrandom = "0.4"
 zeroize = "1"
 rand = "0.10"
-# The updater's and link previews' HTTP client, with the proxy setting. The
-# version fastframe-update's transport takes. rustls without reqwest's
+# The update check's and link previews' HTTP client, with the proxy setting.
+# rustls without reqwest's
 # aws-lc-rs provider: `proxy::https_ready` installs ring's, which ureq and the
 # protocol already use.
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls-no-provider", "socks"] }
@@ -251,8 +251,6 @@ fastframe-file = { git = "https://github.com/crmne/fastframe", tag = "v0.20.0" }
 # PipeWire or PulseAudio itself, so Linux builds need libpipewire's headers and
 # clang.
 fastframe-audio = { git = "https://github.com/crmne/fastframe", tag = "v0.20.0" }
-# Self-update from GitHub releases with signed checksums, a helper and rollback.
-fastframe-update = { git = "https://github.com/crmne/fastframe", tag = "v0.20.0", features = ["reqwest"] }
 # The painters fastframe-ui's components draw with, taken from ZapFast's own
 # (Apple's Messages balloon, raised surfaces, where capitals centre), and the
 # pacing of decorative animations while a screen reader is attached.

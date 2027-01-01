@@ -542,8 +542,6 @@ pub struct Settings {
     pub remembered_call_proxy: Option<crate::proxy::CallProxyKey>,
     /// Ask GitHub once a day whether a newer release exists.
     pub check_for_updates: bool,
-    /// Download verified updates in the background; restarting remains explicit.
-    pub download_updates_automatically: bool,
     /// Voice and audio playback speed multiplier.
     pub voice_speed: f32,
     /// Pause other apps' media while recording, or while a voice message,
@@ -747,7 +745,6 @@ impl Default for Settings {
             proxy: String::new(),
             remembered_call_proxy: None,
             check_for_updates: false,
-            download_updates_automatically: false,
             save_contacts_to_phone: true,
             voice_speed: 1.0,
             pause_other_media: true,
@@ -1396,9 +1393,8 @@ mod tests {
             serde_json::from_str(r#"{"theme":"light","future_field":1}"#).expect("parses");
         assert_eq!(parsed.theme, ThemeChoice::Light);
         assert!(parsed.enter_sends);
-        assert!(parsed.check_for_updates);
-        assert!(!parsed.download_updates_automatically);
-        assert!(parsed.show_wallpaper);
+        assert!(!parsed.check_for_updates);
+        assert!(!parsed.show_wallpaper);
         assert_eq!(parsed.wallpaper_color, WallpaperColor::Theme);
         assert!(parsed.pause_other_media);
         assert_eq!(parsed.window_width, None);

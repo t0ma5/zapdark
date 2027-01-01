@@ -3912,40 +3912,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
                 app.settings.custom_theme_cache = Some(theme);
                 app.page = Page::Settings;
             }
-            "update" | "update-downloading" | "update-ready" | "update-failed"
-            | "update-managed" => {
-                use crate::updates::{DownloadState, Installation, Kind, Prepared};
-                app.update = Some(crate::updates::Release {
-                    version: "99.0.0".to_owned(),
-                    url: "https://github.com/crmne/zapfast/releases/latest".to_owned(),
-                    published_at: None,
-                });
-                app.show_update = true;
-                let installation = Installation {
-                    executable: "/demo/zapfast".into(),
-                    kind: Kind::Portable,
-                };
-                app.update_support = Some(Ok(installation.clone()));
-                app.update_download = match part {
-                    "update-downloading" => DownloadState::Downloading {
-                        received: 8_000_000,
-                        total: 20_000_000,
-                    },
-                    "update-ready" => {
-                        DownloadState::Ready(Box::new(Prepared::sample(installation, "99.0.0")))
-                    }
-                    "update-failed" => DownloadState::Failed(
-                        "The download could not be verified. Try downloading it again.".into(),
-                    ),
-                    _ => DownloadState::Idle,
-                };
-                if part == "update-managed" {
-                    app.update_support = Some(Err(
-                        "Update this installation through your package manager or software center."
-                            .into(),
-                    ));
-                }
-            }
             "poll" => {
                 app.open_chat = Some(SAMPLES[1].id.into());
                 app.scroll_to_bottom = true;
@@ -12519,11 +12485,6 @@ mod tests {
             "wallpaper,wallpaper-image,light",
             "wallpaper,theme=Nord.json",
             "wallpaper-image",
-            "update",
-            "update-downloading",
-            "update-ready",
-            "update-failed",
-            "update-managed",
             "themes",
             "settings,omarchy",
             "settings,omarchy-light",

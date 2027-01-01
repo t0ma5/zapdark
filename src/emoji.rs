@@ -1,8 +1,9 @@
 //! Colour emoji in the platform's own style, from fastframe-emoji: Apple
 //! Color Emoji on macOS, Segoe UI Emoji on Windows, the desktop's emoji font
-//! on Linux, and the bundled Noto Color Emoji for whatever they lack (the
-//! country flags Segoe UI Emoji has none of, or a desktop without an emoji
-//! font).
+//! on Linux. ZapDark ships no emoji font of its own, which keeps 10 MB out
+//! of the app: what the platform lacks (country flags on Windows) shows as
+//! text. Tests and demo builds still draw Noto Color Emoji where the
+//! platform has nothing, so they look the same on every machine.
 //!
 //! Layout replaces each emoji sequence with a transparent placeholder, and
 //! its picture is painted over it. New pictures are drawn on a worker
@@ -15,20 +16,33 @@ use egui::{Pos2, Rect, TextFormat};
 
 pub use fastframe_emoji::{PLACEHOLDER, only_emoji};
 
-/// Noto Color Emoji, behind the platform's font.
+/// Noto Color Emoji, for tests and demo builds only.
+#[cfg(any(test, feature = "demo"))]
 const BUNDLED: &[u8] = include_bytes!("../assets/fonts/NotoColorEmoji.ttf");
 
-/// The newest emoji version the bundled font draws in full (Noto Color
-/// Emoji 2.057 has Emoji 18.0). Raise it with the font: a test checks that
-/// the font draws every emoji up to it.
-const BUNDLED_VERSION: emojis::EmojiVersion = emojis::EmojiVersion::new(18, 0);
+/// The newest emoji version offered: what Noto draws in full in tests and
+/// demo builds (Noto Color Emoji 2.057 has Emoji 18.0), and what an up to
+/// date Windows 11 and macOS both draw in the app.
+const NEWEST: emojis::EmojiVersion = if cfg!(any(test, feature = "demo")) {
+    emojis::EmojiVersion::new(18, 0)
+} else {
+    emojis::EmojiVersion::new(16, 0)
+};
 
-/// Whether ZapFast offers this emoji in its pickers and completions. The
-/// bundled font is asked last on every platform, so an emoji it draws has a
-/// picture everywhere; one the `emojis` list knows before the font does
-/// would show as an empty box, so it is left out.
+/// Whether ZapFast offers this emoji in its pickers and completions: one the
+/// platform's font most likely has no picture of is left out.
 pub fn offered(emoji: &emojis::Emoji) -> bool {
-    emoji.emoji_version() <= BUNDLED_VERSION
+    emoji.emoji_version() <= NEWEST
+        && !(cfg!(all(windows, not(any(test, feature = "demo")))) && is_place_flag(emoji.as_str()))
+}
+
+/// Whether `emoji` is the flag of a country or region, which Segoe UI Emoji
+/// has no pictures of. Countries are spelled in regional letters, regions in
+/// tag characters after a black flag.
+fn is_place_flag(emoji: &str) -> bool {
+    emoji
+        .chars()
+        .any(|c| matches!(c, '\u{1F1E6}'..='\u{1F1FF}' | '\u{E0061}'..='\u{E007A}'))
 }
 
 /// Every emoji ZapFast offers, in the `emojis` list's order.
@@ -45,10 +59,11 @@ pub fn lookup(text: &str) -> Option<&'static emojis::Emoji> {
 fn setup() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        fastframe_emoji::EmojiSetup::default()
-            .bundled(BUNDLED)
-            .synchronous(cfg!(any(test, feature = "demo")))
-            .install();
+        let setup = fastframe_emoji::EmojiSetup::default()
+            .synchronous(cfg!(any(test, feature = "demo")));
+        #[cfg(any(test, feature = "demo"))]
+        let setup = setup.bundled(BUNDLED);
+        setup.install();
     });
 }
 
@@ -167,9 +182,19 @@ mod tests {
     }
 
     #[test]
+    fn flags_of_places_are_told_from_other_emoji() {
+        for flag in ["🇫🇮", "🇪🇸", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"] {
+            assert!(is_place_flag(flag), "{flag}");
+        }
+        for other in ["🏳️‍🌈", "🏴‍☠️", "🏁", "😀", "👍🏽"] {
+            assert!(!is_place_flag(other), "{other}");
+        }
+    }
+
+    #[test]
     fn the_newest_emoji_are_offered() {
         let newest = lookup("\u{1FAEB}").expect("an Emoji 18.0 face is offered");
-        assert_eq!(newest.emoji_version(), BUNDLED_VERSION);
+        assert_eq!(newest.emoji_version(), NEWEST);
         assert!(lookup("not an emoji").is_none());
     }
 

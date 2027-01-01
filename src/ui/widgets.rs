@@ -1416,6 +1416,10 @@ pub fn switch(ui: &mut Ui, on: &mut bool) -> egui::Response {
 /// The author's website, linked from the credit line.
 pub const AUTHOR_URL: &str = "https://paolino.me";
 
+/// The app ZapDark is a fork of. Kept out of the translated texts, where its
+/// name becomes ZapDark's.
+pub const ORIGINAL: &str = concat!("Zap", "Fast");
+
 /// The author's name in the credit line.
 pub const AUTHOR: &str = "Carmine Paolino";
 

@@ -1436,7 +1436,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         ui,
         crate::i18n::gettext(
             app.locale,
-            "A native WhatsApp client built with Rust, egui, fastframe and whatsapp-rust. Messages are end-to-end encrypted on this device.",
+            "A small, fast app for your WhatsApp chats. Your messages go straight to WhatsApp, end-to-end encrypted.",
         ),
         theme::regular(13.0),
         palette.text,
@@ -1445,7 +1445,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         ui,
         crate::i18n::gettext(
             app.locale,
-            "This is an unofficial client. Using it may be against WhatsApp's terms of service and could get an account suspended.",
+            "It is not made by WhatsApp or Meta. Using it may be against WhatsApp's terms and could get an account suspended.",
         ),
         theme::regular(12.5),
         palette.secondary,

@@ -32,7 +32,6 @@ pub mod picker;
 pub mod polls;
 pub mod rail;
 pub mod settings;
-pub mod update;
 pub mod updates;
 mod viewfinder;
 mod voice_bar;
@@ -70,7 +69,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let main_navigation = app.is_linked()
         && app.chat_view()
         && app.dialog.is_none()
-        && !app.show_update
         && app.picker.is_none()
         && app.reaction_target.is_none()
         && app.recording.is_none()
@@ -111,7 +109,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
         dialogs::show(app, ctx);
         overlay::finish(ctx);
-        update::show(app, ctx);
         toasts(app, ctx);
         focus_ring(app, ctx);
         announce(app, ctx);
@@ -134,7 +131,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     slide_shield(ctx, narrow, slide.is_some());
     focus::finish(ctx, main_navigation);
-    update::show(app, ctx);
     picker::show(app, ctx);
     dialogs::show(app, ctx);
     image_preview::show(app, ctx);
@@ -423,7 +419,6 @@ fn history_buttons(app: &mut App, ctx: &egui::Context) {
         // The call screen covers the chats.
         || (app.call.is_some() && !app.call_surface_hidden)
         || app.dialog.is_some()
-        || app.show_update
         || app.picker.is_some()
         || app.reaction_target.is_some()
         || app.recording.is_some()
@@ -611,8 +606,7 @@ const BANNER_MIN_CONTENT: f32 = 320.0;
 
 fn banner(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    let update = app.update.clone();
-    let (icon, text, color, retry, download) = match &app.link {
+    let (icon, text, color, retry) = match &app.link {
         LinkStatus::Connected if app.syncing => (
             Icon::Refresh,
             match app.sync_percent {
@@ -624,26 +618,13 @@ fn banner(app: &mut App, ui: &mut egui::Ui) {
             },
             palette.accent,
             false,
-            None,
         ),
-        LinkStatus::Connected if update.is_some() => {
-            let update = update.as_ref().expect("checked above");
-            (
-                Icon::Info,
-                crate::i18n::gettext(app.locale, "ZapFast {version} is available")
-                    .replace("{version}", &update.version),
-                palette.accent,
-                false,
-                Some(update.url.clone()),
-            )
-        }
         LinkStatus::Connected => return,
         LinkStatus::Starting | LinkStatus::Connecting => (
             Icon::Refresh,
             crate::i18n::gettext(app.locale, "Connecting to WhatsApp…").into_owned(),
             palette.secondary,
             false,
-            None,
         ),
         LinkStatus::Disconnected { reason } => (
             Icon::WifiOff,
@@ -651,21 +632,18 @@ fn banner(app: &mut App, ui: &mut egui::Ui) {
                 .replace("{reason}", reason),
             palette.warning,
             true,
-            None,
         ),
         LinkStatus::Failed(message) | LinkStatus::KeyLost(message) => (
             Icon::CircleAlert,
             message.clone(),
             palette.danger,
             true,
-            None,
         ),
         LinkStatus::Unlinked { .. } | LinkStatus::LoggedOut => (
             Icon::Smartphone,
             crate::i18n::gettext(app.locale, "Not linked to a phone").into_owned(),
             palette.warning,
             false,
-            None,
         ),
     };
     egui::Panel::top("banner")
@@ -696,22 +674,10 @@ fn banner(app: &mut App, ui: &mut egui::Ui) {
                 // sync must not redraw every message just to spin this icon.
                 theme::icon(ui, icon, 15.0, color);
                 theme::text(ui, text, theme::medium(13.0), palette.text);
-                if retry || download.is_some() {
+                if retry {
                     ui.with_layout(mirror::from_end(ui, egui::Align::Center), |ui| {
                         ui.add_space(end);
-                        if download.is_some() {
-                            if theme::soft_button(
-                                ui,
-                                &palette,
-                                Some(Icon::ExternalLink),
-                                &crate::i18n::gettext(app.locale, "Update"),
-                                false,
-                            )
-                            .clicked()
-                            {
-                                app.actions.push(Action::ShowUpdate);
-                            }
-                        } else if theme::soft_button(
+                        if theme::soft_button(
                             ui,
                             &palette,
                             Some(Icon::Refresh),

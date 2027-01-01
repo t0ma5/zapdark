@@ -10400,56 +10400,11 @@ impl Worker {
                 });
                 self.emit(Event::InviteJoined { target, result });
             }
-            Command::InspectUpdate => {
-                let events = self.events.clone();
-                let waker = self.waker.clone();
-                // ZapDark downloads and installs nothing by itself: the
-                // release page does, in the browser.
-                let _ = events.send(Event::UpdateSupport(Err(
-                    "Download the new version from its page on GitHub.".to_owned(),
-                )));
-                waker.wake();
-            }
-            Command::DownloadUpdate { release, source } => {
-                let events = self.events.clone();
-                let waker = self.waker.clone();
-                tokio::task::spawn_blocking(move || {
-                    let result = crate::updates::updater()
-                        .and_then(|updater| {
-                            updater
-                                .with_source(source)
-                                .download(&release, |received, total| {
-                                    let _ = events.send(Event::UpdateProgress { received, total });
-                                    waker.wake();
-                                })
-                        })
-                        .map(Box::new)
-                        .map_err(|error| format!("{error:#}"));
-                    let _ = events.send(Event::UpdateDownloaded(result));
-                    waker.wake();
-                });
-            }
-            Command::InstallUpdate {
-                prepared,
-                arguments,
-            } => {
-                let events = self.events.clone();
-                let waker = self.waker.clone();
-                tokio::task::spawn_blocking(move || {
-                    let result = crate::updates::updater()
-                        .and_then(|updater| updater.handoff(*prepared, arguments))
-                        .map_err(|error| format!("{error:#}"));
-                    let _ = events.send(Event::UpdateInstalling(result));
-                    waker.wake();
-                });
-            }
             Command::CheckForUpdates => {
                 let events = self.events.clone();
                 let waker = self.waker.clone();
                 tokio::task::spawn_blocking(move || {
-                    let result = crate::updates::updater()
-                        .and_then(|updater| updater.check())
-                        .map_err(|error| format!("{error:#}"));
+                    let result = crate::updates::check().map_err(|error| format!("{error:#}"));
                     match &result {
                         Ok(Some(_)) => {}
                         Ok(None) => log::debug!("this is the newest release"),

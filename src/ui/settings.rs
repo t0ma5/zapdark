@@ -53,26 +53,31 @@ fn translated(locale: Locale, source: &'static str) -> Text {
     }
 }
 
-/// How the last check for a newer release went, in a sentence.
+/// The running version, and how the last check for a newer one went.
 fn update_status(app: &App) -> Text {
     use crate::updates::CheckState;
     let locale = app.locale;
-    let filled = |source, value: &str| {
+    let filled = |source, version: &str| {
         let text = translated(locale, source);
         Text {
-            shown: text.shown.replace("{}", value).into(),
-            source: text.source.replace("{}", value).into(),
+            shown: text.shown.replace("{version}", version).into(),
+            source: text.source.replace("{version}", version).into(),
         }
     };
     match (&app.update_check, &app.update) {
-        (CheckState::Checking, _) => translated(locale, "Checking…"),
-        (CheckState::Failed(error), _) => filled("Could not check: {}", error),
-        (_, Some(release)) => filled("ZapFast {} is available", &release.version),
-        (CheckState::Checked, None) => filled(
-            "ZapFast {} is the newest version",
+        (CheckState::Checking, _) => translated(locale, "Asking GitHub"),
+        (CheckState::Failed(_), _) => {
+            translated(locale, "GitHub can't be reached, or has no answer now.")
+        }
+        (_, Some(release)) => filled(
+            "Version {version} is out. Put it in the place of this one: your chats stay.",
+            &release.version,
+        ),
+        (CheckState::Checked, None) => translated(locale, "This is the latest version."),
+        (CheckState::Unchecked, None) => filled(
+            "Running version {version}. Asks GitHub for a newer one.",
             env!("CARGO_PKG_VERSION"),
         ),
-        (CheckState::Unchecked, None) => filled("You have ZapFast {}", env!("CARGO_PKG_VERSION")),
     }
 }
 
@@ -1026,6 +1031,7 @@ fn sections(app: &App) -> Vec<Section> {
             "ZapDark".into(),
             translated(locale, "Check for updates"),
             translated(locale, "Source code on GitHub"),
+            translated(locale, "License"),
         ],
         |ui, app| about(app, ui),
     );
@@ -1987,7 +1993,7 @@ fn profile_field(
     response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter))
 }
 
-/// The version, links to more about ZapFast, and who made it.
+/// The version and its check, the source code, and the license.
 fn about(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let locale = app.locale;
@@ -2027,6 +2033,24 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
             let label = crate::i18n::gettext(locale, "Open");
             if theme::pill_button(ui, &palette, &label, false).clicked() {
                 app.actions.push(Action::OpenUrl(source.to_owned()));
+            }
+        },
+    );
+    widgets::setting_row(
+        ui,
+        &palette,
+        &crate::i18n::gettext(locale, "License"),
+        &crate::i18n::gettext(
+            locale,
+            "MIT. Based on {original} by {name}. Not connected to WhatsApp or Meta.",
+        )
+        .replace("{original}", widgets::ORIGINAL)
+        .replace("{name}", widgets::AUTHOR),
+        |ui| {
+            let label = crate::i18n::gettext(locale, "Open");
+            if theme::pill_button(ui, &palette, &label, false).clicked() {
+                app.actions
+                    .push(Action::OpenUrl(format!("{source}/blob/zapdark/LICENSE")));
             }
         },
     );
