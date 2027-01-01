@@ -28263,9 +28263,9 @@ mod tests {
     #[test]
     fn a_double_click_between_two_messages_replies() {
         let reply = reply_after_double_click("text", |rect, _| {
-            rect.right_bottom() + egui::vec2(120.0, 1.5)
+            rect.right_top() + egui::vec2(120.0, -1.5)
         });
-        assert!(reply.is_some(), "the rows meet");
+        assert_eq!(reply.as_deref(), Some("text"));
     }
 
     /// Two messages of one minute show the time once; pointing at the first

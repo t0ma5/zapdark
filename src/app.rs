@@ -1801,7 +1801,7 @@ impl App {
         app.call_tones = crate::call_tones::Tones::new(true);
         app.keep_awake = crate::keep_awake::KeepAwake::new(true);
         app.badge = Some(crate::notify::Badge::new(fastframe_desktop::desktop_entry(
-            "zapfast",
+            "zapdark",
         )));
         app.custom_themes
             .enable_desktop_themes(crate::theme::DESKTOP_THEMES);
@@ -3445,13 +3445,7 @@ impl App {
     /// tell who wrote, so the message sound plays, still silent for groups
     /// when group sounds are off. The click target stays inside ZapDark: it
     /// opens the message once unlocked.
-    fn notify_while_locked(
-        &mut self,
-        chat_id: &str,
-        is_group: bool,
-        message: &str,
-        waits: bool,
-    ) {
+    fn notify_while_locked(&mut self, chat_id: &str, is_group: bool, message: &str, waits: bool) {
         let (title, body) = crate::notify::locked_lines(self.locale);
         let sound = notification_sound(&self.settings, None, is_group, false);
         let waker = self.waker.clone();

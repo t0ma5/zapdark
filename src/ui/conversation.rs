@@ -5768,15 +5768,7 @@ fn bubble(
     let id = bubble_id(&view.chat.id, &message.id);
     let previous = ui.ctx().data(|data| data.get_temp::<Rect>(id.with("rect")));
     if let Some(rect) = previous {
-        // The reactions under the bubble belong to its row as well.
-        let below = ui
-            .ctx()
-            .data(|data| data.get_temp::<f32>(id.with("below")))
-            .unwrap_or_default();
-        let strip = Rect::from_x_y_ranges(
-            ui.max_rect().x_range(),
-            rect.top() - above..=rect.bottom() + below,
-        );
+        let strip = Rect::from_x_y_ranges(ui.max_rect().x_range(), rect.y_range());
         let strip = ui.interact(strip, id.with("row"), Sense::click_and_drag());
         if strip.clicked() {
             actions.push(Action::FocusComposer);
@@ -5790,6 +5782,7 @@ fn bubble(
         reply_on_double_click(&strip, message, actions);
     }
     let mut response = None;
+    let mut reacted: Option<Rect> = None;
     // A mirrored interface puts the messages received on the right and the
     // ones sent on the left.
     let end = own != view.locale.rtl();
@@ -5901,7 +5894,7 @@ fn bubble(
             }
             if !below.is_empty() {
                 ui.add_space(-7.0);
-                ui.horizontal(|ui| {
+                let row = ui.horizontal(|ui| {
                     if with_avatar {
                         ui.add_space(SENDER_AVATAR + 8.0);
                     }
@@ -5909,17 +5902,51 @@ fn bubble(
                         reactions(ui, view, member, actions);
                     }
                 });
+                reacted = Some(row.response.rect);
                 ui.add_space(2.0);
             }
         },
     );
-    let bottom = ui.min_rect().bottom();
-    ui.ctx().data_mut(|data| {
-        if let Some(rect) = data.get_temp::<Rect>(id.with("rect")) {
-            data.insert_temp(id.with("below"), (bottom - rect.bottom()).max(0.0));
-        }
-    });
+    if let Some(bubble) = &response
+        && !view.selecting
+    {
+        reply_between_rows(ui, message, bubble.rect, above, reacted, actions);
+    }
     response
+}
+
+/// Starts a reply on a double-click in the empty room that belongs to a
+/// message but not to its strip: the gap above it, and beside the reactions
+/// under it. Read from the input rather than with a widget, which would take
+/// clicks and drags from the rows around it and from the background.
+fn reply_between_rows(
+    ui: &egui::Ui,
+    message: &Message,
+    bubble: Rect,
+    above: f32,
+    reacted: Option<Rect>,
+    actions: &mut Vec<Action>,
+) {
+    let Some(pos) = ui.input(|input| {
+        input
+            .pointer
+            .button_double_clicked(egui::PointerButton::Primary)
+            .then(|| input.pointer.interact_pos())
+            .flatten()
+    }) else {
+        return;
+    };
+    let over_gap = (bubble.top() - above..bubble.top()).contains(&pos.y);
+    let beside_reactions = reacted.is_some_and(|row| {
+        (bubble.bottom()..row.bottom()).contains(&pos.y) && !row.x_range().contains(pos.x)
+    });
+    if (over_gap || beside_reactions)
+        && ui.clip_rect().contains(pos)
+        && ui.ctx().layer_id_at(pos) == Some(ui.layer_id())
+        && !matches!(message.content, Content::Revoked | Content::Call { .. })
+    {
+        actions.push(Action::Reply(message.id.clone()));
+    }
 }
 
 /// Clamps message-selection drags to the view while the pointer is outside it.

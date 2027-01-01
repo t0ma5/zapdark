@@ -79,6 +79,22 @@ fn country_site(host: &str, name: &str) -> bool {
     }
 }
 
+/// Where a path on Instagram or TikTok starts when its page is its query: a
+/// search, a redirect, a sign-in.
+const QUERY_PAGES: &[&str] = &[
+    "",
+    "search",
+    "explore",
+    "accounts",
+    "link",
+    "login",
+    "oauth",
+    "auth",
+    "v2",
+    "api",
+    "challenge",
+];
+
 /// Whether the page is all in the path, so that every parameter is share
 /// tracking: posts and people on Instagram and TikTok, and posts on X and
 /// Threads. Searches, and Instagram's `l.instagram.com/?u=` redirects, are
@@ -88,11 +104,14 @@ fn query_free(host: &str, path: &str) -> bool {
     let first = parts.next().unwrap_or_default();
     let second = parts.next().unwrap_or_default();
     let third = parts.next().unwrap_or_default();
-    if on(host, "instagram.com") || on(host, "tiktok.com") {
-        return !matches!(
-            first.to_ascii_lowercase().as_str(),
-            "" | "search" | "explore" | "accounts" | "link" | "login"
-        );
+    // The sites themselves and their short links only: `help.`, `business.`,
+    // `ads.` and `developers.` are other sites, whose pages are their query.
+    let itself = |domain: &str| {
+        host.strip_suffix(domain)
+            .is_some_and(|rest| matches!(rest, "" | "www." | "m." | "vm." | "vt."))
+    };
+    if itself("instagram.com") || itself("tiktok.com") {
+        return !QUERY_PAGES.contains(&first.to_ascii_lowercase().as_str());
     }
     if on(host, "twitter.com") || on(host, "x.com") {
         return second == "status" && third.starts_with(|c: char| c.is_ascii_digit());
@@ -170,30 +189,36 @@ pub fn clean_url(href: &str) -> Option<String> {
     {
         return None;
     }
-    let mut changed = false;
+    // Whether the address itself changes, not only its parameters.
+    let mut moved = false;
     if let Some(page) = unwrap_amp(&url) {
         url = page;
-        changed = true;
+        moved = true;
     }
     let host = url.host_str()?.to_ascii_lowercase();
+    let all = query_free(&host, url.path());
+    let keeps = |pair: &&str| {
+        let key = pair.split('=').next().unwrap_or_default();
+        // Which picture of an Instagram post the link is about.
+        key == "img_index" || (!all && !tracks(&host, key))
+    };
+    let mut trimmed = false;
     if let Some(query) = url.query().map(str::to_owned) {
-        let all = query_free(&host, url.path());
-        let kept: Vec<&str> = query
-            .split('&')
-            .filter(|pair| !all && !tracks(&host, pair.split('=').next().unwrap_or_default()))
-            .collect();
+        let kept: Vec<&str> = query.split('&').filter(keeps).collect();
         if kept.len() < query.split('&').count() {
             let kept = kept.join("&");
             url.set_query(Some(kept.as_str()).filter(|kept| !kept.is_empty()));
-            changed = true;
+            trimmed = true;
         }
     }
     if let Some(page) = amp_copy(&host, url.path()) {
         url.set_path(&page);
-        changed = true;
+        moved = true;
     }
-    if !changed {
-        return None;
+    if !moved {
+        // Only parameters went, so the rest stays as it was typed: written out
+        // again, a name with an accent would come back as `%C3%B1` or `xn--`.
+        return trimmed.then(|| without_parameters(href, keeps));
     }
     let mut out = url.to_string();
     // No slash added where the typed link had none.
@@ -212,6 +237,36 @@ pub fn clean_url(href: &str) -> Option<String> {
     Some(out)
 }
 
+/// `href` as it was typed, without the parameters that `keeps` refuses.
+fn without_parameters(href: &str, keeps: impl Fn(&&str) -> bool) -> String {
+    let (address, fragment) = match href.split_once('#') {
+        Some((address, fragment)) => (address, Some(fragment)),
+        None => (href, None),
+    };
+    let Some((page, query)) = address.split_once('?') else {
+        return href.to_owned();
+    };
+    let kept: Vec<&str> = query.split('&').filter(keeps).collect();
+    let mut out = page.to_owned();
+    if !kept.is_empty() {
+        out.push('?');
+        out.push_str(&kept.join("&"));
+    }
+    if let Some(fragment) = fragment {
+        out.push('#');
+        out.push_str(fragment);
+    }
+    out
+}
+
+/// Whether `token` was typed with its scheme: `://` in a parameter, as in
+/// `example.com/go?to=https://…`, is not one.
+fn typed_scheme(token: &str) -> bool {
+    token
+        .split_once("://")
+        .is_some_and(|(scheme, _)| !scheme.contains(['.', '/', '?', '#']))
+}
+
 /// `text` with the trackers and AMP wrappers of its links gone, or nothing
 /// when none has any. Everything around the links stays as typed.
 pub fn clean_text(text: &str) -> Option<String> {
@@ -223,8 +278,7 @@ pub fn clean_text(text: &str) -> Option<String> {
     let mut copied = 0;
     for range in crate::markup::link_ranges(text) {
         let token = &text[range.clone()];
-        let typed_scheme = token.contains("://");
-        let clean = if typed_scheme {
+        let clean = if typed_scheme(token) {
             clean_url(token)
         } else {
             // A link typed without https:// stays without it.
@@ -385,6 +439,36 @@ mod tests {
         }
     }
 
+    /// Where only parameters go, the address is not written out again: its
+    /// letters, accents and host stay as they were typed.
+    #[test]
+    fn what_stays_of_a_link_is_as_it_was_typed() {
+        for (typed, sent) in [
+            (
+                "https://münchen.example/Straße?utm_source=x&q=ñ#é",
+                "https://münchen.example/Straße?q=ñ#é",
+            ),
+            ("HTTPS://Example.COM/A?gclid=1", "HTTPS://Example.COM/A"),
+            (
+                "https://example.com:443/a/../b?fbclid=1&x='y'",
+                "https://example.com:443/a/../b?x='y'",
+            ),
+            (
+                "https://vm.tiktok.com/ZMabc/?k=1",
+                "https://vm.tiktok.com/ZMabc/",
+            ),
+            (
+                "https://www.instagram.com/p/abc/?img_index=3&igsh=x",
+                "https://www.instagram.com/p/abc/?img_index=3",
+            ),
+        ] {
+            assert_eq!(clean_url(typed).as_deref(), Some(sent));
+        }
+        assert!(typed_scheme("https://example.com"));
+        assert!(!typed_scheme("example.com/go?to=https://example.org"));
+        assert!(!typed_scheme("example.com"));
+    }
+
     #[test]
     fn amp_links_become_the_page_itself() {
         for (typed, sent) in [
@@ -421,6 +505,9 @@ mod tests {
             "https://x.com/search?q=rust",
             "https://www.tiktok.com/search?q=cats",
             "https://l.instagram.com/?u=https%3A%2F%2Fexample.com",
+            "https://help.instagram.com/contact/123?locale=es",
+            "https://ads.tiktok.com/i18n/signup?region=es",
+            "https://www.instagram.com/oauth/authorize?client_id=1&response_type=code",
             "https://example.com/?si=1&s=2&t=3&tag=4",
             // Pages that are named so.
             "https://en.wikipedia.org/wiki/Amp",
