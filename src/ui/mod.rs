@@ -633,12 +633,9 @@ fn banner(app: &mut App, ui: &mut egui::Ui) {
             palette.warning,
             true,
         ),
-        LinkStatus::Failed(message) | LinkStatus::KeyLost(message) => (
-            Icon::CircleAlert,
-            message.clone(),
-            palette.danger,
-            true,
-        ),
+        LinkStatus::Failed(message) | LinkStatus::KeyLost(message) => {
+            (Icon::CircleAlert, message.clone(), palette.danger, true)
+        }
         LinkStatus::Unlinked { .. } | LinkStatus::LoggedOut => (
             Icon::Smartphone,
             crate::i18n::gettext(app.locale, "Not linked to a phone").into_owned(),

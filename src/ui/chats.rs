@@ -270,12 +270,7 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
                     } else {
                         // Our avatar and the account switcher are in the
                         // rail beside the list.
-                        header_title(
-                            ui,
-                            &tab_title(app, &app.page),
-                            palette.text,
-                            buttons_width,
-                        );
+                        header_title(ui, &tab_title(app, &app.page), palette.text, buttons_width);
                     }
                     ui.with_layout(super::mirror::end_to_start(rtl, Align::Center), |ui| {
                         ui.add_space(end_room);
@@ -727,12 +722,7 @@ fn macos_header(app: &mut App, ui: &mut egui::Ui) {
                 } else {
                     // Our avatar and the account switcher are in the rail,
                     // under the traffic lights.
-                    header_title(
-                        ui,
-                        &tab_title(app, &app.page),
-                        palette.text,
-                        buttons_width,
-                    );
+                    header_title(ui, &tab_title(app, &app.page), palette.text, buttons_width);
                 }
                 ui.with_layout(super::mirror::from_end(ui, Align::Center), |ui| {
                     ui.add_space(end_room);

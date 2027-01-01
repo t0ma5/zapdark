@@ -22033,10 +22033,11 @@ mod tests {
             .collect();
         assert_eq!(
             said,
-            [
-                crate::i18n::gettext(crate::i18n::Locale::Spanish, "Not connected to WhatsApp yet")
-                    .into_owned()
-            ]
+            [crate::i18n::gettext(
+                crate::i18n::Locale::Spanish,
+                "Not connected to WhatsApp yet"
+            )
+            .into_owned()]
         );
     }
 

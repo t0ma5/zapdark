@@ -118,7 +118,10 @@ mod tests {
             assert_eq!(release.is_some(), found, "{tag}");
         }
         let release = newer(&answer("v1.0.0", page), "0.23.0").unwrap().unwrap();
-        assert_eq!((release.version.as_str(), release.url.as_str()), ("1.0.0", page));
+        assert_eq!(
+            (release.version.as_str(), release.url.as_str()),
+            ("1.0.0", page)
+        );
     }
 
     #[test]

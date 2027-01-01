@@ -146,8 +146,8 @@ impl ButtonStyle for Line {
         }
         let palette = &self.palette;
         let enabled = button.state.enabled;
-        let strong = button.tint == Some(Tint::Primary)
-            || button.role == fastframe_ui::ButtonRole::Primary;
+        let strong =
+            button.tint == Some(Tint::Primary) || button.role == fastframe_ui::ButtonRole::Primary;
         let ink = if button.role == fastframe_ui::ButtonRole::Destructive {
             palette.danger
         } else if enabled {
@@ -155,7 +155,11 @@ impl ButtonStyle for Line {
         } else {
             palette.dim
         };
-        let border = if strong && enabled { ink } else { palette.outline };
+        let border = if strong && enabled {
+            ink
+        } else {
+            palette.outline
+        };
         let fill = if enabled && button.state.hovered {
             palette.surface_hover
         } else {

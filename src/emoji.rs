@@ -59,8 +59,8 @@ pub fn lookup(text: &str) -> Option<&'static emojis::Emoji> {
 fn setup() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        let setup = fastframe_emoji::EmojiSetup::default()
-            .synchronous(cfg!(any(test, feature = "demo")));
+        let setup =
+            fastframe_emoji::EmojiSetup::default().synchronous(cfg!(any(test, feature = "demo")));
         #[cfg(any(test, feature = "demo"))]
         let setup = setup.bundled(BUNDLED);
         setup.install();

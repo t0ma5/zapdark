@@ -300,11 +300,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         {
                             app.actions.push(Action::Open(Page::Chats));
                         }
-                        theme::title(
-                            ui,
-                            &crate::i18n::gettext(locale, "Settings"),
-                            palette.text,
-                        );
+                        theme::title(ui, &crate::i18n::gettext(locale, "Settings"), palette.text);
                     });
                     ui.add_space(14.0);
                     search(app, ui);

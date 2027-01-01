@@ -433,11 +433,7 @@ fn run() -> eframe::Result<()> {
     // without a tray a hidden start shows the window (App::start_hidden).
     // A link asked to be seen, so it overrides a hidden start: the chat it
     // named would otherwise open behind a tray nobody is looking at.
-    let start_hidden = start_hidden(
-        cli.start_hidden,
-        target.is_some() || invite.is_some(),
-        demo,
-    );
+    let start_hidden = start_hidden(cli.start_hidden, target.is_some() || invite.is_some(), demo);
     fastframe_shell::Shell::new(app, &waker)
         .start_hidden(start_hidden)
         .run(|lease| {

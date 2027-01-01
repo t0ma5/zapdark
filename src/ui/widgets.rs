@@ -577,9 +577,9 @@ fn paint_badge(
 ) -> f32 {
     // The number alone, bright, or quiet in a muted chat.
     let ink = if muted { palette.dim } else { palette.accent };
-    let galley =
-        ui.painter()
-            .bidi_layout_no_wrap(badge_label(count), theme::semibold(12.0), ink);
+    let galley = ui
+        .painter()
+        .bidi_layout_no_wrap(badge_label(count), theme::semibold(12.0), ink);
     let width = galley.size().x.max(8.0);
     let rect = egui::Align2([align, egui::Align::Center]).anchor_size(at, vec2(width, 20.0));
     let top = optical_top(&galley, rect.center().y, 12.0);
@@ -609,11 +609,9 @@ pub fn icon_badge(
     ring: Option<Color32>,
     max_right: f32,
 ) -> Rect {
-    let galley = ui.painter().bidi_layout_no_wrap(
-        badge_label(count),
-        theme::semibold(9.0),
-        palette.accent,
-    );
+    let galley =
+        ui.painter()
+            .bidi_layout_no_wrap(badge_label(count), theme::semibold(9.0), palette.accent);
     let size = vec2(
         (galley.size().x + 8.0).max(ICON_BADGE_HEIGHT),
         ICON_BADGE_HEIGHT,
@@ -1866,9 +1864,7 @@ pub fn bubble_shape(
         // Your own balloons run from the palette's colour at the top of the
         // view to a deeper one at its bottom, as ChatKit's dynamic gradient
         // does; incoming ones are flat.
-        let gradient = palette
-            .bubble_out_gradient()
-            .filter(|_| own);
+        let gradient = palette.bubble_out_gradient().filter(|_| own);
         let color = |point: egui::Pos2| match gradient {
             Some((top, bottom)) if screen.span() > 0.0 => top.lerp_to_gamma(
                 bottom,

@@ -16,11 +16,7 @@ pub fn gettext(locale: Locale, source: &'static str) -> Cow<'static, str> {
 }
 
 /// Translates `source` as used in `context`, naming the app ZapDark.
-pub fn pgettext(
-    locale: Locale,
-    context: &'static str,
-    source: &'static str,
-) -> Cow<'static, str> {
+pub fn pgettext(locale: Locale, context: &'static str, source: &'static str) -> Cow<'static, str> {
     named(fastframe_i18n::pgettext(locale, context, source))
 }
 
@@ -268,7 +264,10 @@ mod tests {
     fn spanish_translates_plain_contextual_and_plural_messages() {
         let es = Locale::Spanish;
         assert_eq!(gettext(es, "Download"), "Descargar");
-        assert_eq!(gettext(es, "Source code on GitHub"), "Código fuente en GitHub");
+        assert_eq!(
+            gettext(es, "Source code on GitHub"),
+            "Código fuente en GitHub"
+        );
         let plural = |count| ngettext(es, "{} member", "{} members", count);
         assert_ne!(plural(1), plural(2));
         assert_ne!(plural(2), "{} members");

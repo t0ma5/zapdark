@@ -404,9 +404,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
     let escape = (!menu_open || app.reaction_target.is_some())
         && ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
     if escape {
-        if matches!(app.dialog, Some(Dialog::SendContact(_)))
-            && app.send_contact_picked.is_some()
-        {
+        if matches!(app.dialog, Some(Dialog::SendContact(_))) && app.send_contact_picked.is_some() {
             actions.push(Action::BackToContacts);
         } else if app.dialog.is_some() {
             actions.push(Action::CloseDialog);
@@ -2766,7 +2764,65 @@ mod tests {
         assert!(frame(30.6, false, true), "a press of its own");
     }
 
+    fn app_with_chats(count: usize) -> (tempfile::TempDir, App, Vec<String>) {
+        let root = tempfile::tempdir().unwrap();
+        let mut app = App::headless(
+            crate::paths::AppDirs::under(root.path()),
+            crate::settings::Settings::default(),
+        )
+        .0;
+        let ids: Vec<String> = (0..count)
+            .map(|index| format!("49170000{index:04}@s.whatsapp.net"))
+            .collect();
+        for (index, id) in ids.iter().enumerate() {
+            let mut chat = Chat::new(id.clone(), format!("Chat {index:02}"));
+            chat.last_activity = 100 - index as i64;
+            app.chats.push(chat);
+        }
+        app.page = Page::Chats;
+        (root, app, ids)
+    }
 
+    /// Runs `handle` on one key press and reports whether the press was left
+    /// for the views, as every press that is not a shortcut must be.
+    fn press(app: &mut App, ctx: &egui::Context, key: Key, modifiers: Modifiers) -> bool {
+        let mut survived = false;
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                events: vec![
+                    egui::Event::ModifiersChanged(modifiers),
+                    egui::Event::Key {
+                        key,
+                        physical_key: None,
+                        pressed: true,
+                        repeat: false,
+                        modifiers,
+                    },
+                ],
+                ..Default::default()
+            },
+            |ui| {
+                handle(app, ui.ctx());
+                survived = ui.ctx().input(|input| {
+                    input.events.iter().any(|event| {
+                        matches!(
+                            event,
+                            egui::Event::Key {
+                                key: found,
+                                pressed: true,
+                                ..
+                            } if *found == key
+                        )
+                    })
+                });
+            },
+        );
+        output.textures_delta.clear();
+        survived
+    }
+
+    /// Ctrl+Q (Command+Q on macOS) quits, with or without Shift, while Alt
+    /// (Ctrl+Alt+Q, AltGr+Q) leaves the press for the focused text field.
     #[test]
     fn alt_q_never_quits_but_the_quit_shortcut_still_does() {
         let (_root, mut app, _) = app_with_chats(1);
