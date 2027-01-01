@@ -90,6 +90,51 @@ pub(crate) fn selected_text_id() -> egui::Id {
     egui::Id::unique("zapfast-selected-text")
 }
 
+/// The first of the characters that stand in for emoji while text is selected.
+///
+/// egui copies a selection's text without saying where it was, and every emoji
+/// is laid out as the same placeholder. With a character of its own, each one
+/// says which emoji it is. Unicode leaves this whole plane unassigned, so no
+/// message has them.
+const FIRST_MARK: u32 = 0xA_0000;
+
+/// Whether text is selected, or may be by the end of this frame.
+pub(crate) fn selecting(ui: &egui::Ui) -> bool {
+    ui.input(|input| input.pointer.primary_down())
+        || ui
+            .ctx()
+            .plugin_opt::<egui::text_selection::LabelSelectionState>()
+            .is_some_and(|plugin| plugin.lock().has_selection())
+}
+
+/// Registers selectable text for this frame's copies. While text is selected,
+/// each emoji in `row` and in the `galley` to paint gets its own mark.
+pub(crate) fn register(
+    ui: &egui::Ui,
+    rows: &std::sync::Mutex<Vec<Row>>,
+    mut row: Row,
+    galley: &mut std::sync::Arc<egui::Galley>,
+) {
+    let mut rows = rows.lock().unwrap_or_else(|p| p.into_inner());
+    if !row.placements.is_empty() && selecting(ui) {
+        let before: usize = rows.iter().map(|row| row.placements.len()).sum();
+        let mut marks = (FIRST_MARK + before as u32..).filter_map(char::from_u32);
+        row.body = row
+            .body
+            .chars()
+            .map(|character| match character {
+                crate::emoji::PLACEHOLDER => marks.next().unwrap_or(character),
+                _ => character,
+            })
+            .collect();
+        let galley = std::sync::Arc::make_mut(galley);
+        std::sync::Arc::make_mut(&mut galley.job)
+            .text
+            .clone_from(&row.body);
+    }
+    rows.push(row);
+}
+
 /// One drawn message body with its copy header and emoji placeholders.
 #[derive(Clone, Debug, Default)]
 pub struct Row {
@@ -143,45 +188,31 @@ impl Row {
             .any(|(range, _)| first <= range.start && range.end <= last)
     }
 
-    /// Returns the body from `start` with emoji placeholders and the links in
-    /// it restored, or, where that is all of it, as it was written.
-    fn restored(&self, start: usize, segment: &str) -> String {
+    /// Returns this segment of the body, which begins at `start`, with the
+    /// links in it whole again, or, where that is all of the body, the body as
+    /// it was written. Emoji keep their marks: [`restore`] puts them back.
+    fn written(&self, start: usize, segment: &str) -> String {
         if segment.len() == self.body.len()
             && let Some(source) = &self.source
         {
             return source.clone();
         }
-        if self.placements.is_empty() && self.links.is_empty() {
+        if self.links.is_empty() {
             return segment.to_owned();
         }
         let first = self.body[..start].chars().count();
         let last = first + segment.chars().count();
-        let mut next = self.body[..start]
-            .chars()
-            .filter(|&c| c == crate::emoji::PLACEHOLDER)
-            .count();
         let mut out = String::with_capacity(segment.len());
         for (at, character) in (first..).zip(segment.chars()) {
             // A link is whole again once all of what it shows is copied.
-            if let Some((range, link)) = self
+            match self
                 .links
                 .iter()
                 .find(|(range, _)| range.contains(&at) && first <= range.start && range.end <= last)
             {
-                if at == range.start {
-                    out.push_str(link);
-                }
-                next += usize::from(character == crate::emoji::PLACEHOLDER);
-                continue;
-            }
-            if character == crate::emoji::PLACEHOLDER {
-                match self.placements.get(next) {
-                    Some(emoji) => out.push_str(emoji),
-                    None => out.push(character),
-                }
-                next += 1;
-            } else {
-                out.push(character);
+                Some((range, link)) if at == range.start => out.push_str(link),
+                Some(_) => {}
+                None => out.push(character),
             }
         }
         out
@@ -191,9 +222,6 @@ impl Row {
 /// Restores emoji and links, and adds headers for multi-message selections.
 /// Returns `None` for unrelated or unchanged copied text.
 pub fn refine(copied: &str, rows: &[Row]) -> Option<String> {
-    if let Some(annotated) = annotate(copied, rows) {
-        return Some(annotated);
-    }
     // Two different links can look the same once they are short. Where the
     // text does not say which one was copied, it stays as it was drawn: never
     // the address of another message.
@@ -204,29 +232,37 @@ pub fn refine(copied: &str, rows: &[Row]) -> Option<String> {
                 .map(move |(start, part)| (row, start, part))
         })
     };
-    if places().any(|(row, start, part)| row.holds_link(start, part)) {
-        let mut restored = places().map(|(row, start, part)| row.restored(start, part));
-        let first = restored.next()?;
-        return restored.all(|other| other == first).then_some(first);
-    }
-    // All of one message is copied as it was written.
-    if let Some(source) = rows
-        .iter()
-        .filter(|row| row.body == copied)
-        .find_map(|row| row.source.as_ref())
-    {
-        return Some(source.clone());
-    }
+    let text = annotate(copied, rows).or_else(|| {
+        if places().any(|(row, start, part)| row.holds_link(start, part)) {
+            let mut written = places().map(|(row, start, part)| row.written(start, part));
+            let first = written.next()?;
+            return written.all(|other| other == first).then_some(first);
+        }
+        // All of one message is copied as it was written.
+        rows.iter()
+            .filter(|row| row.body == copied)
+            .find_map(|row| row.source.clone())
+    });
     // Part of one only needs emoji restored.
-    if !copied.contains(crate::emoji::PLACEHOLDER) {
-        return None;
-    }
-    for row in rows {
-        if let Some(start) = row.body.find(copied) {
-            return Some(row.restored(start, copied));
+    let text = restore(text.as_deref().unwrap_or(copied), rows);
+    (text != copied).then_some(text)
+}
+
+/// Puts the emoji back in place of their marks.
+fn restore(text: &str, rows: &[Row]) -> String {
+    let emoji: Vec<&str> = rows
+        .iter()
+        .flat_map(|row| row.placements.iter().map(String::as_str))
+        .collect();
+    let mut out = String::with_capacity(text.len());
+    for character in text.chars() {
+        let index = u32::from(character).checked_sub(FIRST_MARK);
+        match index.and_then(|index| emoji.get(index as usize)) {
+            Some(emoji) => out.push_str(emoji),
+            None => out.push(character),
         }
     }
-    None
+    out
 }
 
 /// Adds a header per message when copied text spans multiple rows.
@@ -255,7 +291,7 @@ fn walk(copied: &str, rows: &[Row]) -> Option<Vec<String>> {
         let Some(rest) = copied.strip_prefix(part) else {
             continue;
         };
-        let line = row.line(&row.restored(cut, part));
+        let line = row.line(&row.written(cut, part));
         if rest.is_empty() {
             return Some(vec![line]);
         }
@@ -286,14 +322,14 @@ fn follow(copied: &str, rows: &[Row]) -> Option<Vec<String>> {
         }
         // The remaining text is the final body's prefix.
         if row.body.starts_with(remaining) {
-            passed.push(row.line(&row.restored(0, remaining)));
+            passed.push(row.line(&row.written(0, remaining)));
             return Some(passed);
         }
         // This complete body is followed by more copied text.
         if let Some(rest) = remaining.strip_prefix(row.body.as_str())
             && let Some(tail) = follow(rest, &rows[skipped + 1..])
         {
-            passed.push(row.line(&row.restored(0, &row.body)));
+            passed.push(row.line(&row.written(0, &row.body)));
             passed.extend(tail);
             return Some(passed);
         }
@@ -309,11 +345,6 @@ mod tests {
         Row {
             header: header.to_owned(),
             body: body.to_owned(),
-            placements: body
-                .chars()
-                .filter(|&c| c == crate::emoji::PLACEHOLDER)
-                .map(|_| "🎉".to_owned())
-                .collect(),
             ..Default::default()
         }
     }
@@ -379,6 +410,28 @@ mod tests {
         assert_eq!(refine("example.com/news/…/end", &rows), None, "which one?");
     }
 
+    /// Emoji beside a short link come back as themselves, and the link whole.
+    #[test]
+    fn a_short_link_between_emoji_is_copied_whole() {
+        let [cake, balloon] = [0, 1].map(|n| char::from_u32(FIRST_MARK + n).unwrap());
+        let mut rows = vec![Row {
+            body: format!("{cake} example.com/a {balloon}"),
+            placements: vec!["🎂".to_owned(), "🎈".to_owned()],
+            links: vec![(2..15, "https://www.example.com/a".to_owned())],
+            ..Default::default()
+        }];
+        assert_eq!(
+            refine(&format!("example.com/a {balloon}"), &rows).as_deref(),
+            Some("https://www.example.com/a 🎈")
+        );
+        assert_eq!(refine(&balloon.to_string(), &rows).as_deref(), Some("🎈"));
+        rows.push(row("Ada: ", "and again"));
+        assert_eq!(
+            refine(&format!("example.com/a {balloon}\nand"), &rows).as_deref(),
+            Some("https://www.example.com/a 🎈\nAda: and")
+        );
+    }
+
     #[test]
     fn a_span_of_messages_gets_a_header_each() {
         let copied = "crazy good\nHello from France!\nSee you soon\nSure";
@@ -411,23 +464,27 @@ mod tests {
     }
 
     #[test]
-    fn emoji_come_back_out_of_their_placeholders() {
-        let placeholder = crate::emoji::PLACEHOLDER;
+    fn emoji_come_back_out_of_their_marks() {
+        let [cake, balloon] = [0, 1].map(|n| char::from_u32(FIRST_MARK + n).unwrap());
         let rows = vec![Row {
             header: "[9:00, 1/2/2026] Ada: ".to_owned(),
-            body: format!("well {placeholder} done {placeholder}"),
+            body: format!("well {cake} done {balloon}"),
             placements: vec!["🎂".to_owned(), "🎈".to_owned()],
             ..Default::default()
         }];
         // Single-message copy: restore emoji without a header.
         assert_eq!(
-            refine(&format!("{placeholder} done {placeholder}"), &rows).as_deref(),
+            refine(&format!("{cake} done {balloon}"), &rows).as_deref(),
             Some("🎂 done 🎈")
         );
         assert_eq!(
-            refine(&format!("done {placeholder}"), &rows).as_deref(),
-            Some("done 🎈"),
-            "the offset counts placeholders before the selection"
+            refine(&format!("done {balloon}"), &rows).as_deref(),
+            Some("done 🎈")
+        );
+        assert_eq!(
+            refine(&balloon.to_string(), &rows).as_deref(),
+            Some("🎈"),
+            "not the first one in the message"
         );
         assert_eq!(refine("well", &rows), None, "nothing to do");
         // Multi-message copy: restore emoji and add headers.
@@ -439,7 +496,7 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(
-            refine(&format!("done {placeholder}\nand again"), &both).as_deref(),
+            refine(&format!("done {balloon}\nand again"), &both).as_deref(),
             Some("[9:00, 1/2/2026] Ada: done 🎈\n[9:01, 1/2/2026] Ada: and again")
         );
     }
