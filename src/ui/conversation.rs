@@ -6371,6 +6371,23 @@ fn bubbleless(palette: &Palette, message: &Message) -> bool {
         || bare_picture(palette, message)
 }
 
+/// Whether `message` keeps a thin border: a card with parts to press, such as
+/// a file, a poll or a link's preview. Plain words, photos and sounds have none.
+fn is_card(message: &Message) -> bool {
+    match &message.content {
+        Content::Text { preview, .. } => preview.is_some(),
+        Content::Document { .. }
+        | Content::Poll { .. }
+        | Content::Interactive { .. }
+        | Content::Contact { .. }
+        | Content::Location { .. }
+        | Content::LiveLocation { .. }
+        | Content::StickerPack { .. }
+        | Content::GroupInvitation { .. } => true,
+        _ => false,
+    }
+}
+
 /// Whether `messages[index]` ends its run: the next message is from the other
 /// side, another sender, or another day.
 fn last_of_run(messages: &[Message], index: usize) -> bool {
@@ -6672,8 +6689,7 @@ fn bubble_frame(
         }
     });
     if fill != Color32::TRANSPARENT && ui.is_rect_visible(inner.response.rect) {
-        ui.painter().set(
-            backdrop,
+        let shape = if palette.bubbles == theme::BubbleStyle::Messages {
             widgets::bubble_shape(
                 &palette,
                 inner.response.rect,
@@ -6683,8 +6699,17 @@ fn bubble_frame(
                 ui.ctx().pixels_per_point(),
                 // The transcript's viewport: own balloons shade down it.
                 ui.clip_rect().y_range(),
-            ),
-        );
+            )
+        } else {
+            let outer = if own != view.locale.rtl() {
+                widgets::Side::Right
+            } else {
+                widgets::Side::Left
+            };
+            let card = album.is_none() && is_card(message);
+            widgets::message_shape(&palette, inner.response.rect, fill, own, card, outer)
+        };
+        ui.painter().set(backdrop, shape);
     }
     ui.ctx()
         .data_mut(|data| data.insert_temp(rect_id, inner.response.rect));

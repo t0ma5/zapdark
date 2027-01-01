@@ -1843,10 +1843,9 @@ pub const BUBBLE_RADIUS: u8 = 10;
 /// The room beside a bubble, where a tail would reach out from its side.
 pub const TAIL_WIDTH: f32 = 8.0;
 
-/// A message bubble's backdrop: a flat square with a thin border, brighter
-/// for your `own` messages. In the Messages style it is that style's balloon,
-/// for which `tail`, `pixels_per_point` (its soft edge) and `screen` (the
-/// span of the view its gradient runs down) are.
+/// A message's backdrop: [`message_shape`] without a border. In the Messages
+/// style it is that style's balloon, for which `tail`, `pixels_per_point` (its
+/// soft edge) and `screen` (the span of the view its gradient runs down) are.
 pub fn bubble_shape(
     palette: &Palette,
     rect: Rect,
@@ -1871,20 +1870,44 @@ pub fn bubble_shape(
         let outline = messages_balloon(rect, tail, MESSAGES_SCALE);
         return egui::Shape::mesh(fill_outline(&outline, color, 1.0 / pixels_per_point));
     }
-    // Flat, square and on the same background: a border says where a message
-    // ends, and a brighter one that it is your own.
-    let edge = if own {
-        palette.secondary
+    message_shape(palette, rect, fill, own, false, tail.unwrap_or(Side::Right))
+}
+
+/// How wide the line beside your own messages is.
+const OWN_LINE: f32 = 2.0;
+
+/// A message without a box: only its words on the chat's background, and a
+/// line along its `outer` side when it is your `own`. A `card`, with parts to
+/// press, keeps a thin border that says where it ends.
+pub fn message_shape(
+    palette: &Palette,
+    rect: Rect,
+    fill: Color32,
+    own: bool,
+    card: bool,
+    outer: Side,
+) -> egui::Shape {
+    let border = if card {
+        Stroke::new(1.0, palette.outline)
     } else {
-        palette.outline
+        Stroke::NONE
     };
-    egui::Shape::Rect(egui::epaint::RectShape::new(
+    let mut shapes = vec![egui::Shape::Rect(egui::epaint::RectShape::new(
         rect,
         CornerRadius::ZERO,
         fill,
-        Stroke::new(1.0, edge),
+        border,
         egui::StrokeKind::Inside,
-    ))
+    ))];
+    if own {
+        let line = if outer == Side::Left {
+            rect.with_max_x(rect.left() + OWN_LINE)
+        } else {
+            rect.with_min_x(rect.right() - OWN_LINE)
+        };
+        shapes.push(egui::Shape::rect_filled(line, 0.0, palette.secondary));
+    }
+    egui::Shape::Vec(shapes)
 }
 
 pub use fastframe_ui::paint::{MESSAGES_TEXT_SIZE, messages_balloon};
@@ -2782,29 +2805,44 @@ mod tests {
         assert!(edge < body, "the edge lies under the fill");
     }
 
-    /// Both kinds of message are square outlines on the chat's background,
-    /// and your own have the brighter border.
+    /// Messages have no box: your own have a line on their outer side, and
+    /// only cards have a border.
     #[test]
-    fn bubbles_are_flat_outlines_and_your_own_are_brighter() {
+    fn messages_have_no_box_and_your_own_have_a_line() {
         let rect = Rect::from_min_size(pos2(100.0, 50.0), vec2(200.0, 40.0));
         for palette in [Palette::dark(), Palette::light()] {
-            let edge = |own: bool| {
+            let parts = |own: bool, card: bool, outer: Side| {
                 let fill = if own {
                     palette.bubble_out
                 } else {
                     palette.bubble_in
                 };
-                let egui::Shape::Rect(shape) =
-                    bubble_shape(&palette, rect, fill, own, Some(Side::Left), 2.0, SCREEN)
+                let egui::Shape::Vec(shapes) =
+                    message_shape(&palette, rect, fill, own, card, outer)
                 else {
-                    panic!("a bubble is one rectangle");
+                    panic!("a message is a group of shapes");
                 };
-                assert_eq!((shape.rect, shape.fill), (rect, palette.chat));
-                assert_eq!(shape.corner_radius, CornerRadius::ZERO);
-                shape.stroke.color
+                let parts: Vec<_> = shapes
+                    .into_iter()
+                    .map(|shape| match shape {
+                        egui::Shape::Rect(part) => part,
+                        _ => panic!("every part is a rectangle"),
+                    })
+                    .collect();
+                assert_eq!((parts[0].rect, parts[0].fill), (rect, palette.chat));
+                assert_eq!(parts[0].stroke.width, if card { 1.0 } else { 0.0 });
+                parts
             };
-            let (own, other) = (edge(true), edge(false));
-            assert!(theme::contrast(own, palette.chat) > theme::contrast(other, palette.chat));
+            for card in [false, true] {
+                assert_eq!(parts(false, card, Side::Right).len(), 1, "no line");
+                let right = parts(true, card, Side::Right);
+                assert_eq!(right[1].rect.right(), rect.right());
+                assert_eq!(right[1].rect.width(), OWN_LINE);
+                let left = parts(true, card, Side::Left);
+                assert_eq!(left[1].rect.left(), rect.left());
+                // A line that carries meaning needs 3:1 (WCAG 1.4.11).
+                assert!(theme::contrast(right[1].fill, palette.chat) >= 3.0);
+            }
         }
     }
 
