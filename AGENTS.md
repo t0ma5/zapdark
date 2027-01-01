@@ -20,6 +20,9 @@ ZapFast's and describes the shared code. Where the two differ, this section wins
   `i18n` puts ZapDark in their place when they are shown. Do not rename them.
 - The keyring service, folders and app id are ZapDark's own
   (`io.github.t0ma5.zapdark`). Never read or write ZapFast's.
+- No GIF search: `ui::picker::offers_gif_search` is true only in tests and the
+  demo, whose tours use it offline. Its code stays so that ZapFast's updates fit.
+  GIFs in messages play as before.
 - English and Spanish only, one flat look (`src/square.rs`), no bundled emoji
   font, no self-updater (`src/updates.rs` only asks GitHub for the newest release).
 - Messages have no bubbles (`is_card` says what keeps a thin border). The time

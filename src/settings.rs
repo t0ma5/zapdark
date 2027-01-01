@@ -1243,8 +1243,13 @@ fn picker_tab_or_emoji<'de, D>(deserializer: D) -> Result<crate::model::PickerTa
 where
     D: serde::Deserializer<'de>,
 {
+    use crate::model::PickerTab;
     let value = serde_json::Value::deserialize(deserializer)?;
-    Ok(serde_json::from_value(value).unwrap_or_default())
+    // The GIF tab is gone: see `ui::picker::offers_gif_search`.
+    Ok(serde_json::from_value(value)
+        .ok()
+        .filter(|tab| *tab != PickerTab::Gifs)
+        .unwrap_or_default())
 }
 
 #[cfg(test)]
@@ -1258,6 +1263,8 @@ mod tests {
             serde_json::from_str(r#"{"picker_tab":"gif","enter_sends":false}"#).unwrap();
         assert_eq!(settings.picker_tab, crate::model::PickerTab::Emoji);
         assert!(!settings.enter_sends);
+        let settings: Settings = serde_json::from_str(r#"{"picker_tab":"gifs"}"#).unwrap();
+        assert_eq!(settings.picker_tab, crate::model::PickerTab::Emoji);
         let settings: Settings = serde_json::from_str(r#"{"picker_tab":"stickers"}"#).unwrap();
         assert_eq!(settings.picker_tab, crate::model::PickerTab::Stickers);
         let saved = serde_json::to_string(&settings).unwrap();

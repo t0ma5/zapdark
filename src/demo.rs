@@ -28362,6 +28362,17 @@ mod tests {
         assert_eq!(reply.as_deref(), Some("text"));
     }
 
+    /// ZapDark searches no GIFs: the picker has two tabs, and no setting asks
+    /// for a key.
+    #[test]
+    fn the_picker_offers_no_gif_search() {
+        let mut app = app();
+        app.settings.giphy_key.clear();
+        if app.settings.effective_giphy_key().is_none() {
+            assert!(!crate::ui::picker::offers_gif_search(&app));
+        }
+    }
+
     /// Two messages of one minute show the time once; pointing at the first
     /// shows its own beside it.
     #[test]

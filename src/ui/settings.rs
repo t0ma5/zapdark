@@ -889,31 +889,6 @@ fn sections(app: &App) -> Vec<Section> {
             ui.data_mut(|data| data.insert_temp(id, draft));
         }
     });
-    system.row(
-        translated(locale, "GIPHY API key"),
-        if crate::settings::BUILT_IN_GIPHY_KEY.is_some() {
-            translated(
-                locale,
-                "For GIF search. Replaces the key this build includes.",
-            )
-        } else {
-            translated(
-                locale,
-                "For GIF search. Get a free key at developers.giphy.com.",
-            )
-        },
-        move |ui, app| {
-            let response = ui.add(
-                widgets::one_line(&mut app.settings.giphy_key)
-                    .font(theme::regular(13.0))
-                    .text_color(palette.text)
-                    .desired_width(220.0),
-            );
-            if response.changed() {
-                app.actions.push(Action::SettingsChanged);
-            }
-        },
-    );
 
     let mut account_section = Section::new(translated(locale, "Account"));
     if linked {

@@ -337,7 +337,7 @@ Settings opens.
 - **Download updates automatically**: download and verify a new release in the
   background; restarting stays your choice. Package managers and Flatpak update
   ZapFast themselves.
-- **Proxy**: for the WhatsApp connection, media, profile pictures, GIF search,
+- **Proxy**: for the WhatsApp connection, media, profile pictures,
   Signal sticker imports, link previews for the messages you write, and update
   checks. It accepts `socks5h://host:port` (the proxy resolves names, as Tor
   expects), `socks5://host:port`, and `http://host:port`, each with an optional
@@ -366,9 +366,6 @@ Settings opens.
   be read or holds no usable certificate leaves the built-in roots in use.
   Signal sticker imports keep their pinned authority, and link previews and
   update checks do not use `ZAPFAST_CA_BUNDLE`.
-- **GIPHY API key**: for GIF search, unless the build includes one. Set
-  `ZAPFAST_GIPHY_KEY` at compile time to include a default key. The earlier
-  `FASTSAPP_GIPHY_KEY` remains a fallback for existing builds.
 
 **Account** edits your WhatsApp name, About, and picture, and unlinks this
 computer. **Files** shows the archive, the downloads folder (which you can

@@ -162,17 +162,27 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// Whether the picker offers GIF search. Never in the app: it asks GIPHY, which
+/// needs a key and sees every search. ZapFast's offline demo tours still use
+/// it, with a made-up key, so its code stays as upstream has it.
+pub fn offers_gif_search(app: &App) -> bool {
+    cfg!(any(test, feature = "demo")) && app.settings.effective_giphy_key().is_some()
+}
+
 fn tabs(app: &mut App, ui: &mut egui::Ui, palette: &Palette, current: PickerTab) {
     let locale = app.locale;
     let emoji = gettext(locale, "Emoji");
     let gif = gettext(locale, "GIF");
     let stickers = gettext(locale, "Stickers");
     ui.horizontal(|ui| {
-        let entries = [
+        let mut entries = vec![
             (PickerTab::Emoji, Icon::Smile, emoji.as_ref()),
             (PickerTab::Gifs, Icon::Gif, gif.as_ref()),
             (PickerTab::Stickers, Icon::Sticker, stickers.as_ref()),
         ];
+        if !offers_gif_search(app) {
+            entries.retain(|(tab, ..)| *tab != PickerTab::Gifs);
+        }
         let spacing = ui.spacing().item_spacing.x;
         let total = entries
             .iter()

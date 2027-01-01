@@ -39,8 +39,6 @@ is.
   you send. ZapFast makes no previews while **Disable link previews** is on in
   WhatsApp on your phone. Links you receive are not contacted until you open
   them.
-- **GIPHY**, only when you open the GIF tab: your search words, the pictures
-  you see, and an API key.
 - **Signal's sticker server**, only when you import a Signal sticker pack.
 
 Each of them sees your IP address, or your proxy's if you set one. Call audio

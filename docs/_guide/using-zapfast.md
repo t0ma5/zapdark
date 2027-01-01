@@ -76,12 +76,8 @@ name on their profile, or their number).
 A group where an unread message mentions you, or everyone, shows **@**
 beside its unread count in the chat list, even when muted, and opening it shows
 the oldest unread mention. The smiley opens emoji
-(searchable), GIFs, and stickers,
-including the stickers used on the phone. GIF searches and trending results
-load 24 at a time; **Load more** below the grid fetches the next page. A failed
-page keeps the earlier results and offers **Retry**; pressing Enter with the
-same search also retries that page. GIF search results play when they come into
-view and pause when they scroll away. A GIF or sticker that stopped more than
+(searchable) and stickers,
+including the stickers used on the phone. A GIF or sticker that stopped more than
 five seconds ago may show its first frame for a moment when it plays again.
 In a conversation, holding the pointer over a GIF or animated sticker plays it,
 also while another window is in front.
@@ -274,7 +270,7 @@ Animated stickers play on hover. Lottie (`.was`) stickers received from
 WhatsApp also play here; sending and favoriting `.was` require native
 wire-format support and are not offered.
 
-The emoji button opens the picker on Emoji, GIFs or Stickers, whichever you
+The emoji button opens the picker on Emoji or Stickers, whichever you
 used last.
 
 **Recent** holds the stickers you sent, not the ones you received.
