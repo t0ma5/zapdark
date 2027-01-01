@@ -1,8 +1,13 @@
-The first release of ZapDark: a small, fast WhatsApp app for Windows on ARM. It is a fork of [ZapFast](https://github.com/crmne/zapfast) 0.23.0 by Carmine Paolino, with a dark, flat look and less in it.
+The first release of ZapDark: a small, fast WhatsApp app for Windows on ARM and for Macs with Apple silicon. It is a fork of [ZapFast](https://github.com/crmne/zapfast) 0.23.0 by Carmine Paolino, with a dark, flat look and less in it.
 
 ![A chat in ZapDark, with the list of chats beside it](https://raw.githubusercontent.com/t0ma5/zapdark/zapdark/docs/pictures/chats.png)
 
-**Download:** [ZapDark for Windows on ARM](https://github.com/t0ma5/zapdark/releases/download/1.0.0/ZapDark-1.0.0-windows-arm64.zip). Unpack it where you like and open `ZapDark.exe`. Windows may warn you, because the app is not signed: choose **More info**, then **Run anyway**. To update, put the new `ZapDark.exe` in the place of the old one. Your chats and settings stay.
+**Download:** [Windows on ARM](https://github.com/t0ma5/zapdark/releases/download/1.0.0/ZapDark-1.0.0-windows-arm64.zip) · [Mac with Apple silicon](https://github.com/t0ma5/zapdark/releases/download/1.0.0/ZapDark-1.0.0-apple-silicon.dmg) (M1 or newer)
+
+- **Windows:** unpack the zip where you like and open `ZapDark.exe`. Windows may warn you, because the app is not signed: choose **More info**, then **Run anyway**.
+- **Mac:** open the `.dmg` and drag ZapDark to Applications. macOS blocks it the first time, because it has no paid Apple certificate: go to **System Settings**, **Privacy & Security**, scroll down, and choose **Open Anyway**.
+
+To update, put the new app in the place of the old one. Your chats and settings stay.
 
 ## New
 
@@ -43,6 +48,7 @@ Everything ZapFast itself changed until 30 December 2026 is in as well.
 
 - ZapDark has its own folders and settings, and does not touch ZapFast's. You link it with your phone like a new device.
 - Group calls are experimental.
+- The Mac version is new. It was tested automatically, but not yet with a real account.
 - ZapDark is not made by WhatsApp or Meta. Using an app like this may be against WhatsApp's terms and could get an account suspended.
 
 ## Thanks

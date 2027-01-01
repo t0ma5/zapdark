@@ -52,13 +52,23 @@ Everything ZapFast itself changed until 30 December 2026 is in as well.
 
 ## Get it
 
-ZapDark is made for **Windows on ARM**. A version for Macs with Apple silicon comes later.
+ZapDark is made for **Windows on ARM** and for **Macs with Apple silicon** (M1 or newer). Both are in
+[Releases](https://github.com/t0ma5/zapdark/releases).
 
-1. Download the zip from [Releases](https://github.com/t0ma5/zapdark/releases) and unpack it where you like.
+**Windows**
+
+1. Download the zip and unpack it where you like.
 2. Open `ZapDark.exe`. Windows may warn you, because the app is not signed: choose **More info**, then **Run anyway**.
-3. On your phone, open WhatsApp, then **Settings**, **Linked devices**, **Link a device**, and scan the code.
 
-To update, put the new `ZapDark.exe` in the place of the old one. Your chats and settings stay.
+**Mac**
+
+1. Download the `.dmg`, open it, and drag ZapDark to Applications.
+2. Open ZapDark. macOS blocks it the first time, because it has no paid Apple certificate. Go to **System Settings**,
+   **Privacy & Security**, scroll down, and choose **Open Anyway**.
+
+Then, on your phone, open WhatsApp, go to **Settings**, **Linked devices**, **Link a device**, and scan the code.
+
+To update, put the new app in the place of the old one. Your chats and settings stay.
 
 GIF search needs a free [GIPHY](https://developers.giphy.com/) key, which you can enter in the settings.
 
@@ -69,7 +79,8 @@ could get an account suspended. Use it at your own risk. WhatsApp is a trademark
 
 ## For developers
 
-GitHub builds the app: see [zapdark.yml](.github/workflows/zapdark.yml). To look at it without a WhatsApp account, with made-up chats:
+GitHub builds the app: see [zapdark.yml](.github/workflows/zapdark.yml) for Windows and
+[zapdark-macos.yml](.github/workflows/zapdark-macos.yml) for the Mac. To look at it without a WhatsApp account, with made-up chats:
 
 ```sh
 cargo run --features demo -- --demo
