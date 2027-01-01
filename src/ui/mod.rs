@@ -1217,11 +1217,11 @@ mod idle_tests {
             crate::settings::Settings::default(),
         )
         .0;
-        let photo = || {
+        let photo = |message: &str| {
             Some(crate::image_preview::PreviewState::new(
-                Some("x.png".into()),
+                Some(format!("{message}.png").into()),
                 "chat".into(),
-                "message".into(),
+                message.into(),
             ))
         };
         let ctx = egui::Context::default();
@@ -1268,10 +1268,10 @@ mod idle_tests {
             let pressed = frame(app, time + 0.04, vec![button(true)]);
             frame(app, time + 0.06, vec![button(false)]) || pressed
         };
-        // Every photo after the first, too: the window's buttons came back to
-        // the top in between.
-        for start in [0.0, 10.0, 20.0] {
-            app.image_preview = photo();
+        // Every photo after the first, too, the same one or another: the
+        // window's buttons came back to the top in between.
+        for (start, message) in [(0.0, "first"), (10.0, "first"), (20.0, "second")] {
+            app.image_preview = photo(message);
             assert!(!click(&mut app, start), "the window's X is covered");
             assert!(matches!(
                 app.actions.as_slice(),
