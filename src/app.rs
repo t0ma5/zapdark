@@ -23992,6 +23992,7 @@ mod tests {
         assert!(!app.wants_show, "the panel came; nothing more to wait for");
 
         let mut app = self::app();
+        app.settings.keep_running_in_background = true;
         app.test_tray_shown = Some(false);
         assert!(Resident::start_hidden(&mut app));
         app.check_tray_wait(Instant::now() + TRAY_WAIT + Duration::from_secs(1));
@@ -24072,17 +24073,20 @@ mod tests {
         };
 
         let mut app = app();
+        app.settings.keep_running_in_background = true;
         app.test_tray_shown = Some(true);
         close_minimized(&mut app);
         assert!(app.hide_intent);
         assert_eq!(app.closed(), Closed::Hide);
 
         let mut app = self::app();
+        app.settings.keep_running_in_background = true;
         app.test_tray_shown = Some(false);
         close_minimized(&mut app);
         assert_eq!(app.closed(), Closed::Quit, "no tray, no way back");
 
         let mut app = self::app();
+        app.settings.keep_running_in_background = true;
         app.test_tray_shown = Some(true);
         app.quit_requested = true;
         close_minimized(&mut app);
