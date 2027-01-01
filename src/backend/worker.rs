@@ -1163,9 +1163,9 @@ fn registered_number(typed: &str, jid: &Jid, pn_jid: Option<&Jid>) -> String {
 fn device_name() -> String {
     let host = crate::util::hostname();
     if host.is_empty() {
-        "ZapFast".to_owned()
+        "ZapDark".to_owned()
     } else {
-        format!("ZapFast ({host})")
+        format!("ZapDark ({host})")
     }
 }
 
@@ -10403,15 +10403,12 @@ impl Worker {
             Command::InspectUpdate => {
                 let events = self.events.clone();
                 let waker = self.waker.clone();
-                tokio::task::spawn_blocking(move || {
-                    let result = crate::updates::updater()
-                        .map_err(|error| format!("{error:#}"))
-                        .and_then(|updater| {
-                            updater.installation().map_err(|reason| reason.to_string())
-                        });
-                    let _ = events.send(Event::UpdateSupport(result));
-                    waker.wake();
-                });
+                // ZapDark downloads and installs nothing by itself: the
+                // release page does, in the browser.
+                let _ = events.send(Event::UpdateSupport(Err(
+                    "Download the new version from its page on GitHub.".to_owned(),
+                )));
+                waker.wake();
             }
             Command::DownloadUpdate { release, source } => {
                 let events = self.events.clone();
@@ -21931,7 +21928,7 @@ mod tests {
         client
             .persistence_manager()
             .process_command(whatsapp_rust::store::commands::DeviceCommand::SetPushName(
-                "ZapFast".to_owned(),
+                "ZapDark".to_owned(),
             ))
             .await;
         worker.client = Some(client);
@@ -22058,9 +22055,9 @@ mod tests {
         let (mut worker, _events, _, _) = receipt_tests::worker();
         assert_eq!(worker.locale, crate::i18n::Locale::default());
         worker
-            .handle_command(Command::SetLocale(crate::i18n::Locale::Dutch))
+            .handle_command(Command::SetLocale(crate::i18n::Locale::Spanish))
             .await;
-        assert_eq!(worker.locale, crate::i18n::Locale::Dutch);
+        assert_eq!(worker.locale, crate::i18n::Locale::Spanish);
     }
 
     /// A toast is said in the language the worker keeps, which is the
@@ -22069,7 +22066,7 @@ mod tests {
     #[tokio::test]
     async fn a_toast_is_said_in_the_workers_language() {
         let (mut worker, events, _, _) = receipt_tests::worker();
-        worker.locale = crate::i18n::Locale::Dutch;
+        worker.locale = crate::i18n::Locale::Spanish;
         worker
             .handle_command(Command::PairWithPhone("+12025550123".to_owned()))
             .await;
@@ -22082,7 +22079,7 @@ mod tests {
         assert_eq!(
             said,
             [
-                crate::i18n::gettext(crate::i18n::Locale::Dutch, "Not connected to WhatsApp yet")
+                crate::i18n::gettext(crate::i18n::Locale::Spanish, "Not connected to WhatsApp yet")
                     .into_owned()
             ]
         );
@@ -22110,7 +22107,7 @@ mod tests {
                 "{arm} does not say the failure in the worker's language: {said}"
             );
         }
-        let locale = crate::i18n::Locale::Dutch;
+        let locale = crate::i18n::Locale::Spanish;
         let written = "This picture could not be read: not an image";
         assert_eq!(
             sticker_failure(locale, written),
@@ -22289,7 +22286,7 @@ mod tests {
     /// names it in the worker's language.
     #[test]
     fn an_invite_links_failure_names_its_kind_in_the_workers_language() {
-        let locale = crate::i18n::Locale::Dutch;
+        let locale = crate::i18n::Locale::Spanish;
         let cases = [
             (
                 "code=401, text='not-authorized'",
@@ -22323,7 +22320,7 @@ mod tests {
     #[tokio::test]
     async fn a_poll_refused_before_it_is_sent_says_why_in_the_workers_language() {
         let (mut worker, events, _, _) = receipt_tests::worker();
-        worker.locale = crate::i18n::Locale::Dutch;
+        worker.locale = crate::i18n::Locale::Spanish;
         worker
             .handle_command(Command::CreatePoll {
                 chat: "120363000000000001@g.us".into(),
@@ -22343,7 +22340,7 @@ mod tests {
         assert_eq!(
             said,
             [Some(
-                crate::i18n::gettext(crate::i18n::Locale::Dutch, "Not connected to WhatsApp")
+                crate::i18n::gettext(crate::i18n::Locale::Spanish, "Not connected to WhatsApp")
                     .into_owned()
             )]
         );
@@ -22354,7 +22351,7 @@ mod tests {
     /// its own. Anything else is passed on as it came.
     #[test]
     fn a_deep_helpers_reason_is_said_in_the_workers_language() {
-        let locale = crate::i18n::Locale::Dutch;
+        let locale = crate::i18n::Locale::Spanish;
         assert_eq!(
             sticker_failure(locale, "A pack needs a name"),
             crate::i18n::gettext(locale, "A pack needs a name")
@@ -22388,7 +22385,7 @@ mod tests {
     /// for a keyring that only has to be unlocked.
     #[test]
     fn a_lost_archive_key_is_told_apart_in_every_language() {
-        for locale in [crate::i18n::Locale::English, crate::i18n::Locale::Polish] {
+        for locale in [crate::i18n::Locale::English, crate::i18n::Locale::Spanish] {
             for lost in [
                 "The archive is encrypted but its OS keyring key is missing. Restore the original keyring; the archive has not been changed",
                 "The archive key in the OS keyring is invalid",

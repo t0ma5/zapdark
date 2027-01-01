@@ -217,7 +217,6 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
                         header_title(
                             ui,
                             crate::i18n::gettext(app.locale, "All accounts").as_ref(),
-                            theme::bold(20.0),
                             palette.text,
                             buttons_width,
                         );
@@ -238,7 +237,6 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
                         header_title(
                             ui,
                             crate::i18n::gettext(app.locale, "Starred").as_ref(),
-                            theme::bold(20.0),
                             palette.text,
                             buttons_width,
                         );
@@ -266,7 +264,6 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
                             } else {
                                 crate::i18n::gettext(app.locale, "Archived")
                             },
-                            theme::bold(20.0),
                             palette.text,
                             buttons_width,
                         );
@@ -276,7 +273,6 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
                         header_title(
                             ui,
                             &tab_title(app, &app.page),
-                            theme::bold(20.0),
                             palette.text,
                             buttons_width,
                         );
@@ -340,7 +336,6 @@ fn new_call_header(app: &mut App, ui: &mut egui::Ui, title: f32, buttons: f32) {
     header_title(
         ui,
         crate::i18n::gettext(app.locale, "New call").as_ref(),
-        theme::bold(title),
         palette.text,
         buttons,
     );
@@ -616,18 +611,13 @@ fn row_width(count: usize, edge: f32, spacing: f32) -> f32 {
 fn header_title(
     ui: &mut egui::Ui,
     text: &str,
-    font: egui::FontId,
     color: egui::Color32,
     buttons: f32,
 ) {
-    let width = ui
-        .painter()
-        .bidi_layout_no_wrap(text.to_owned(), font.clone(), color)
-        .size()
-        .x;
+    let width = theme::title_width(ui, text);
     let spacing = ui.spacing().item_spacing.x;
     if title_fits(width, ui.available_width(), buttons, spacing) {
-        theme::text(ui, text, font, color);
+        theme::title(ui, text, color);
     }
 }
 
@@ -748,7 +738,6 @@ fn macos_header(app: &mut App, ui: &mut egui::Ui) {
                     header_title(
                         ui,
                         &tab_title(app, &app.page),
-                        theme::bold(20.0),
                         palette.text,
                         buttons_width,
                     );
@@ -1764,7 +1753,7 @@ fn section(ui: &mut egui::Ui, palette: &Palette, label: &str) {
                 egui::Align::Min
             };
             ui.with_layout(egui::Layout::top_down(align), |ui| {
-                theme::text(ui, label, theme::semibold(12.5), palette.accent);
+                theme::group_title(ui, label, palette.secondary);
             });
         });
 }
@@ -2373,7 +2362,18 @@ fn paint_row_head(
     } else if head.hovered {
         widgets::row_highlight(ui, palette, rect, palette.surface_hover);
     }
+    // The open chat is marked by a bright line too, not by its gray alone.
+    if head.selected {
+        let card = widgets::row_card(rect);
+        let mark = Rect::from_min_max(card.left_top(), pos2(card.left() + 2.0, card.bottom()));
+        ui.painter().rect_filled(mark, 0.0, palette.text);
+    }
     let avatar_rect = row_avatar(rect);
+    ui.painter().hline(
+        rect.left() + row_layout::TEXT_LEFT..=rect.right() - row_layout::RIGHT_INSET,
+        rect.bottom(),
+        egui::Stroke::new(1.0, palette.outline),
+    );
     widgets::paint_avatar(ui, palette, avatar_rect, head.title, head.id, head.picture);
     if head.disappearing {
         widgets::paint_disappearing_badge(ui, palette, avatar_rect);

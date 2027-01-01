@@ -463,7 +463,7 @@ pub fn paint_avatar(
     }
     if !painted {
         let fill = palette.avatar(crate::util::hue(id));
-        ui.painter().circle_filled(rect.center(), size / 2.0, fill);
+        ui.painter().rect_filled(rect, 0.0, fill);
         match placeholder(name, id) {
             Placeholder::Icon(icon) => {
                 theme::paint_icon(ui, icon, rect, size * 0.5, Color32::WHITE);
@@ -575,20 +575,18 @@ fn paint_badge(
     count: u32,
     muted: bool,
 ) -> f32 {
-    let galley = ui.painter().bidi_layout_no_wrap(
-        badge_label(count),
-        theme::semibold(11.0),
-        palette.on_accent,
-    );
-    let width = (galley.size().x + 12.0).max(20.0);
+    // The number alone, bright, or quiet in a muted chat.
+    let ink = if muted { palette.dim } else { palette.accent };
+    let galley =
+        ui.painter()
+            .bidi_layout_no_wrap(badge_label(count), theme::semibold(12.0), ink);
+    let width = galley.size().x.max(8.0);
     let rect = egui::Align2([align, egui::Align::Center]).anchor_size(at, vec2(width, 20.0));
-    let fill = if muted { palette.dim } else { palette.accent };
-    ui.painter().rect_filled(rect, 10.0, fill);
-    let top = optical_top(&galley, rect.center().y, 11.0);
+    let top = optical_top(&galley, rect.center().y, 12.0);
     ui.painter().galley(
         pos2(rect.center().x - galley.size().x / 2.0, top),
         galley,
-        palette.on_accent,
+        ink,
     );
     width
 }
@@ -614,7 +612,7 @@ pub fn icon_badge(
     let galley = ui.painter().bidi_layout_no_wrap(
         badge_label(count),
         theme::semibold(9.0),
-        palette.on_accent,
+        palette.accent,
     );
     let size = vec2(
         (galley.size().x + 8.0).max(ICON_BADGE_HEIGHT),
@@ -628,7 +626,7 @@ pub fn icon_badge(
     if let Some(ring) = ring {
         painter.rect_filled(outer, outer.height() / 2.0, ring);
     }
-    painter.rect_filled(rect, rect.height() / 2.0, palette.accent);
+    painter.rect_filled(rect, 0.0, ring.unwrap_or(palette.window));
     let top = optical_top(&galley, rect.center().y, 9.0);
     painter.galley(
         pos2(rect.center().x - galley.size().x / 2.0, top),
@@ -642,10 +640,8 @@ pub fn icon_badge(
 pub fn mention_badge(ui: &Ui, palette: &Palette, at: egui::Pos2) -> f32 {
     let galley =
         ui.painter()
-            .bidi_layout_no_wrap("@".to_owned(), theme::semibold(12.0), palette.on_accent);
+            .bidi_layout_no_wrap("@".to_owned(), theme::semibold(13.0), palette.accent);
     let rect = Rect::from_center_size(at, vec2(20.0, 20.0));
-    ui.painter()
-        .circle_filled(rect.center(), 10.0, palette.accent);
     ui.painter().galley(
         rect.center() - galley.size() / 2.0,
         galley,
@@ -657,7 +653,8 @@ pub fn mention_badge(ui: &Ui, palette: &Palette, at: egui::Pos2) -> f32 {
 /// Empty unread reminder: the same round as a count badge, with no digit.
 pub fn unread_dot(ui: &Ui, palette: &Palette, at: egui::Pos2, muted: bool) -> f32 {
     let fill = if muted { palette.dim } else { palette.accent };
-    ui.painter().circle_filled(at, 5.0, fill);
+    ui.painter()
+        .rect_filled(Rect::from_center_size(at, Vec2::splat(8.0)), 0.0, fill);
     10.0
 }
 
@@ -1845,32 +1842,18 @@ pub use fastframe_ui::paint::Side;
 
 /// Corner radius of a message bubble.
 pub const BUBBLE_RADIUS: u8 = 10;
-/// How far a bubble's tail reaches out from its side, and down from its top.
+/// The room beside a bubble, where a tail would reach out from its side.
 pub const TAIL_WIDTH: f32 = 8.0;
-const TAIL_HEIGHT: f32 = 11.0;
 
-/// The corners of a message bubble: the one its tail leaves is square.
-pub fn bubble_corners(tail: Option<Side>) -> CornerRadius {
-    let mut corners = CornerRadius::same(BUBBLE_RADIUS);
-    match tail {
-        Some(Side::Left) => corners.nw = 0,
-        Some(Side::Right) => corners.ne = 0,
-        None => {}
-    }
-    corners
-}
-
-/// A message bubble's backdrop: its soft shadow, its fill, and on the first
-/// message of a run a small tail at the top corner toward the sender, as the
-/// phone draws it. A handful of vertices; bubbles off screen are culled
-/// before tessellation. `pixels_per_point` sets the soft edge the Messages
-/// style draws for itself, and `screen` is the span of the view the bubble
-/// scrolls in, down which Messages shades your own balloons; WhatsApp's
-/// style ignores both.
+/// A message bubble's backdrop: a flat square with a thin border, brighter
+/// for your `own` messages. In the Messages style it is that style's balloon,
+/// for which `tail`, `pixels_per_point` (its soft edge) and `screen` (the
+/// span of the view its gradient runs down) are.
 pub fn bubble_shape(
     palette: &Palette,
     rect: Rect,
     fill: Color32,
+    own: bool,
     tail: Option<Side>,
     pixels_per_point: f32,
     screen: egui::Rangef,
@@ -1881,7 +1864,7 @@ pub fn bubble_shape(
         // does; incoming ones are flat.
         let gradient = palette
             .bubble_out_gradient()
-            .filter(|_| fill == palette.bubble_out);
+            .filter(|_| own);
         let color = |point: egui::Pos2| match gradient {
             Some((top, bottom)) if screen.span() > 0.0 => top.lerp_to_gamma(
                 bottom,
@@ -1892,55 +1875,20 @@ pub fn bubble_shape(
         let outline = messages_balloon(rect, tail, MESSAGES_SCALE);
         return egui::Shape::mesh(fill_outline(&outline, color, 1.0 / pixels_per_point));
     }
-    let corners = bubble_corners(tail);
-    let shadow = palette.bubble_shadow();
-    let mut shapes = vec![egui::Shape::Rect(shadow.as_shape(rect, corners))];
-    // The tail overlaps the bubble by a few points so no seam shows where
-    // the two anti-aliased edges meet.
-    let tail_points = tail.map(|side| {
-        let (edge, out, into): (f32, f32, f32) = match side {
-            Side::Left => (rect.left(), -TAIL_WIDTH, 3.0),
-            Side::Right => (rect.right(), TAIL_WIDTH, -3.0),
-        };
-        let top = rect.top();
-        let reach = TAIL_HEIGHT * (TAIL_WIDTH + into.abs()) / TAIL_WIDTH;
-        let mut points = vec![
-            pos2(edge + into, top),
-            pos2(edge + into, top + reach),
-            pos2(edge + out, top),
-        ];
-        // Clockwise winding either way.
-        if side == Side::Right {
-            points.reverse();
-        }
-        points
-    });
-    if let Some(points) = &tail_points {
-        let offset = vec2(shadow.offset[0].into(), shadow.offset[1].into());
-        let points: Vec<_> = points.iter().map(|point| *point + offset).collect();
-        shapes.push(soft_triangle(&points, shadow.color, shadow.blur.into()));
-    }
-    // The raised edge: the same outline a hair higher, under the fill, so
-    // only its top shows, thinning out down the rounded corners.
-    let edge = palette.raised_edge(fill);
-    let lift = vec2(0.0, -theme::RAISED_EDGE);
-    shapes.push(egui::Shape::rect_filled(
-        rect.translate(lift),
-        corners,
-        edge,
-    ));
-    if let Some(points) = &tail_points {
-        shapes.push(egui::Shape::convex_polygon(
-            points.iter().map(|point| *point + lift).collect(),
-            edge,
-            Stroke::NONE,
-        ));
-    }
-    shapes.push(egui::Shape::rect_filled(rect, corners, fill));
-    if let Some(points) = tail_points {
-        shapes.push(egui::Shape::convex_polygon(points, fill, Stroke::NONE));
-    }
-    egui::Shape::Vec(shapes)
+    // Flat, square and on the same background: a border says where a message
+    // ends, and a brighter one that it is your own.
+    let edge = if own {
+        palette.secondary
+    } else {
+        palette.outline
+    };
+    egui::Shape::Rect(egui::epaint::RectShape::new(
+        rect,
+        CornerRadius::ZERO,
+        fill,
+        Stroke::new(1.0, edge),
+        egui::StrokeKind::Inside,
+    ))
 }
 
 pub use fastframe_ui::paint::{MESSAGES_TEXT_SIZE, messages_balloon};
@@ -1967,32 +1915,6 @@ pub mod balloon {
     /// The tail's tip: how far out past the body's side and how far up from
     /// its bottom edge.
     pub const TIP: [f32; 2] = [4.7935, 0.395_861_1];
-}
-
-/// A triangle in `color` that fades out over `blur` points around its
-/// edges, like the blurred shadow of the bubble it belongs to: a sharp one
-/// showed as a grey wedge beneath the tail's tip. Six vertices.
-fn soft_triangle(points: &[egui::Pos2], color: Color32, blur: f32) -> egui::Shape {
-    let centre = (points
-        .iter()
-        .fold(Vec2::ZERO, |sum, point| sum + point.to_vec2())
-        / points.len() as f32)
-        .to_pos2();
-    let mut mesh = egui::Mesh::default();
-    for point in points {
-        let out = (*point - centre).normalized();
-        mesh.colored_vertex(*point - out * blur / 4.0, color);
-        mesh.colored_vertex(*point + out * blur / 2.0, Color32::TRANSPARENT);
-    }
-    let count = points.len() as u32;
-    // Inner vertices are even, their faded partners odd.
-    mesh.add_triangle(0, 2, 4);
-    for index in 0..count {
-        let next = (index + 1) % count;
-        mesh.add_triangle(2 * index, 2 * index + 1, 2 * next + 1);
-        mesh.add_triangle(2 * index, 2 * next + 1, 2 * next);
-    }
-    egui::Shape::mesh(mesh)
 }
 
 /// Small pill label used for date separators and pinned markers.
@@ -2094,12 +2016,12 @@ fn dotted_chip(
     selected: bool,
 ) -> egui::Response {
     let color = if selected {
-        palette.accent
+        palette.text
     } else {
         palette.secondary
     };
     let painter = ui.painter();
-    let text = painter.bidi_layout_no_wrap(label.to_owned(), theme::medium(12.5), color);
+    let text = painter.bidi_layout_no_wrap(theme::caps(label), theme::medium(12.0), color);
     let number = (count > 0)
         .then(|| painter.bidi_layout_no_wrap(count.to_string(), theme::regular(11.5), color));
     let gap = 5.0;
@@ -2110,28 +2032,15 @@ fn dotted_chip(
     theme::reveal_focus(&response);
     theme::focus_outline(ui, response.id, rect, rect.height() / 2.0);
     if ui.is_rect_visible(rect) {
-        let radius = rect.height() / 2.0;
+        if response.hovered() && !selected {
+            ui.painter().rect_filled(rect, 0.0, palette.surface_hover);
+        }
         if selected {
-            ui.painter()
-                .rect_filled(rect, radius, palette.accent.gamma_multiply(0.18));
-        } else {
-            let (hover, edge) = if palette.vibrant() {
-                (
-                    palette.tint(theme::TINT_HOVER),
-                    palette.tint(theme::TINT_SELECTED + theme::TINT_HOVER),
-                )
-            } else {
-                (palette.surface, palette.surface_active)
-            };
-            if response.hovered() {
-                ui.painter().rect_filled(rect, radius, hover);
-            }
-            ui.painter().rect_stroke(
-                rect,
-                radius,
-                Stroke::new(1.0, edge),
-                egui::StrokeKind::Inside,
+            let under = Rect::from_min_max(
+                pos2(rect.left() + 9.0, rect.bottom() - 2.0),
+                pos2(rect.right() - 9.0, rect.bottom()),
             );
+            ui.painter().rect_filled(under, 0.0, palette.text);
         }
         if let Some(dot) = dot {
             ui.painter()
@@ -2877,73 +2786,31 @@ mod tests {
         assert!(edge < body, "the edge lies under the fill");
     }
 
+    /// Both kinds of message are square outlines on the chat's background,
+    /// and your own have the brighter border.
     #[test]
-    fn a_tail_squares_its_corner_and_points_toward_the_sender() {
-        assert_eq!(bubble_corners(None), CornerRadius::same(BUBBLE_RADIUS));
-        let left = bubble_corners(Some(Side::Left));
-        assert_eq!((left.nw, left.ne), (0, BUBBLE_RADIUS));
-        let right = bubble_corners(Some(Side::Right));
-        assert_eq!((right.nw, right.ne), (BUBBLE_RADIUS, 0));
-
+    fn bubbles_are_flat_outlines_and_your_own_are_brighter() {
         let rect = Rect::from_min_size(pos2(100.0, 50.0), vec2(200.0, 40.0));
-        let palette = Palette::light();
-        for (side, outside) in [(Side::Left, 92.0), (Side::Right, 308.0)] {
-            let egui::Shape::Vec(shapes) =
-                bubble_shape(&palette, rect, palette.bubble_out, Some(side), 2.0, SCREEN)
-            else {
-                panic!("a bubble is a list of shapes");
-            };
-            // The tail's tip reaches out of the bubble at its top edge. The
-            // tail is the last filled triangle, over its shadow and edge.
-            let tip = shapes
-                .iter()
-                .rev()
-                .find_map(|shape| match shape {
-                    egui::Shape::Path(path) if path.fill == palette.bubble_out => Some(path),
-                    _ => None,
-                })
-                .into_iter()
-                .flat_map(|path| path.points.iter())
-                .find(|point| !rect.contains(**point));
-            assert_eq!(tip.copied(), Some(pos2(outside, rect.top())));
-        }
-        // Later messages of a run draw no tail.
-        let egui::Shape::Vec(shapes) =
-            bubble_shape(&palette, rect, palette.bubble_in, None, 2.0, SCREEN)
-        else {
-            panic!("a bubble is a list of shapes");
-        };
-        assert!(
-            !shapes
-                .iter()
-                .any(|shape| matches!(shape, egui::Shape::Path(_)))
-        );
-    }
-
-    /// WhatsApp's bubbles are drawn exactly as before the Messages balloon
-    /// was rebuilt: every shape, point and colour of a tailed and a tailless
-    /// bubble, in both palettes, hashes to the value recorded then.
-    #[test]
-    fn whatsapp_bubbles_are_unchanged() {
-        let rect = Rect::from_min_size(pos2(100.5, 50.25), vec2(213.75, 41.5));
-        // FNV-1a, stable across toolchains, over every shape's debug text.
-        let mut fingerprint: u64 = 0xcbf2_9ce4_8422_2325;
         for palette in [Palette::dark(), Palette::light()] {
-            for tail in [None, Some(Side::Left), Some(Side::Right)] {
-                for (fill, ppp) in [(palette.bubble_out, 1.0), (palette.bubble_in, 1.5)] {
-                    let shape = bubble_shape(&palette, rect, fill, tail, ppp, SCREEN);
-                    for byte in format!("{shape:?}").bytes() {
-                        fingerprint = (fingerprint ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
-                    }
-                }
-            }
+            let edge = |own: bool| {
+                let fill = if own {
+                    palette.bubble_out
+                } else {
+                    palette.bubble_in
+                };
+                let egui::Shape::Rect(shape) =
+                    bubble_shape(&palette, rect, fill, own, Some(Side::Left), 2.0, SCREEN)
+                else {
+                    panic!("a bubble is one rectangle");
+                };
+                assert_eq!((shape.rect, shape.fill), (rect, palette.chat));
+                assert_eq!(shape.corner_radius, CornerRadius::ZERO);
+                shape.stroke.color
+            };
+            let (own, other) = (edge(true), edge(false));
+            assert!(theme::contrast(own, palette.chat) > theme::contrast(other, palette.chat));
         }
-        println!("whatsapp bubble fingerprint {fingerprint:#x}");
-        assert_eq!(fingerprint, WHATSAPP_BUBBLES);
     }
-
-    /// The fingerprint [`whatsapp_bubbles_are_unchanged`] recorded.
-    const WHATSAPP_BUBBLES: u64 = 0x179b_3424_7615_2b9a;
 
     /// Every shape-checking test below draws into this view.
     const SCREEN: egui::Rangef = egui::Rangef {
@@ -3196,7 +3063,7 @@ mod tests {
             );
             for ppp in [1.0, 1.25, 1.5, 2.0] {
                 let egui::Shape::Mesh(mesh) =
-                    bubble_shape(&palette, rect, palette.bubble_in, tail, ppp, SCREEN)
+                    bubble_shape(&palette, rect, palette.bubble_in, false, tail, ppp, SCREEN)
                 else {
                     panic!("a Messages balloon is one mesh");
                 };
@@ -3229,8 +3096,9 @@ mod tests {
             assert_eq!(top, palette.bubble_out);
             let at = |y: f32| Rect::from_min_size(pos2(100.0, y), vec2(200.0, 34.0));
             let colour = |rect: Rect, fill: Color32| {
+                let own = fill == palette.bubble_out;
                 let egui::Shape::Mesh(mesh) =
-                    bubble_shape(&palette, rect, fill, Some(Side::Right), 2.0, SCREEN)
+                    bubble_shape(&palette, rect, fill, own, Some(Side::Right), 2.0, SCREEN)
                 else {
                     panic!("a Messages balloon is one mesh");
                 };

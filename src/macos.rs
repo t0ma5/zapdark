@@ -49,7 +49,7 @@ fn item(id: &str, text: &str, shortcut: Option<&str>) -> MenuItem {
 fn build_menu(locale: crate::i18n::Locale) -> tray_icon::menu::Result<Menu> {
     use crate::i18n::{gettext, pgettext};
     let menu = Menu::new();
-    let app = Submenu::new("ZapFast", true);
+    let app = Submenu::new("ZapDark", true);
     app.append_items(&[
         &item("about", gettext(locale, "About ZapFast").as_ref(), None),
         &Native::separator(),
@@ -294,7 +294,7 @@ fn action(id: &str) -> Option<Action> {
         "zoom-out" => Action::ZoomBy(-0.1),
         "zoom-reset" => Action::ResetZoom,
         "shortcuts" => Action::ShowDialog(Dialog::Shortcuts),
-        "help" => Action::OpenUrl("https://zapfast.rocks/using-zapfast/".into()),
+        "help" => Action::OpenUrl("https://github.com/t0ma5/zapdark".into()),
         "show-window" => Action::ShowWindow,
         _ => return None,
     })

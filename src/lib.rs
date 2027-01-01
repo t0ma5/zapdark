@@ -56,6 +56,7 @@ pub mod safety;
 pub mod settings;
 pub mod single_instance;
 pub mod sounds;
+pub mod square;
 pub mod sticker_meta;
 pub mod sticker_search;
 pub mod target;

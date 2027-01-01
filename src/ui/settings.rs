@@ -295,10 +295,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         {
                             app.actions.push(Action::Open(Page::Chats));
                         }
-                        theme::text(
+                        theme::title(
                             ui,
-                            crate::i18n::gettext(locale, "Settings"),
-                            theme::bold(24.0),
+                            &crate::i18n::gettext(locale, "Settings"),
                             palette.text,
                         );
                     });
@@ -448,14 +447,6 @@ fn sections(app: &App) -> Vec<Section> {
         app.accounts.len(),
     );
     appearance.row(translated(locale, "Theme"), detail, theme_picker);
-    appearance.row(
-        translated(locale, "Font"),
-        translated(
-            locale,
-            "System is your desktop's interface font. Inter looks the same on every computer.",
-        ),
-        font_picker,
-    );
     appearance.row(
         translated(locale, "Wallpaper"),
         Text::default(),
@@ -854,38 +845,6 @@ fn sections(app: &App) -> Vec<Section> {
             },
         );
     }
-    system.toggle(
-        translated(locale, "Check for updates"),
-        translated(
-            locale,
-            "Asks GitHub once a day, sending only the ZapFast version.",
-        ),
-        |settings| &mut settings.check_for_updates,
-    );
-    system.row(
-        translated(locale, "Check for updates now"),
-        update_status(app),
-        move |ui, app| {
-            let checking = app.update_check == crate::updates::CheckState::Checking;
-            let label = crate::i18n::gettext(locale, "Check now");
-            let clicked = ui
-                .add_enabled_ui(!checking, |ui| {
-                    theme::pill_button(ui, &app.palette, &label, false).clicked()
-                })
-                .inner;
-            if clicked {
-                app.actions.push(Action::CheckForUpdates);
-            }
-        },
-    );
-    system.toggle(
-        translated(locale, "Download updates automatically"),
-        translated(
-            locale,
-            "You still choose when to restart. Package managers and Flatpak update ZapFast themselves.",
-        ),
-        |settings| &mut settings.download_updates_automatically,
-    );
     let environment = app
         .settings
         .proxy
@@ -1064,9 +1023,9 @@ fn sections(app: &App) -> Vec<Section> {
     let mut about_section = Section::new(translated(locale, "About"));
     about_section.block(
         vec![
-            "ZapFast".into(),
-            translated(locale, "Keyboard shortcuts"),
-            translated(locale, "Source code"),
+            "ZapDark".into(),
+            translated(locale, "Check for updates"),
+            translated(locale, "Source code on GitHub"),
         ],
         |ui, app| about(app, ui),
     );
@@ -1354,33 +1313,6 @@ fn theme_picker(ui: &mut egui::Ui, app: &mut App) {
 const THEMES_GUIDE: &str = "https://zapfast.rocks/themes/";
 
 /// The interface language menu.
-fn font_picker(ui: &mut egui::Ui, app: &mut App) {
-    use crate::settings::FontChoice;
-    let palette = app.palette;
-    let selected = app.settings.font;
-    // "Inter" is a name; "System" is a word.
-    let label = |choice: FontChoice| match choice {
-        FontChoice::System => crate::i18n::gettext(app.locale, "System").into_owned(),
-        FontChoice::Inter => choice.label().to_owned(),
-    };
-    let shown = label(selected);
-    let response = super::mirror::combo(
-        ui,
-        egui::ComboBox::from_id_salt("interface_font")
-            .selected_text(crate::bidi::atom(shown.as_str()))
-            .width(200.0_f32.min(ui.available_width())),
-        |ui| {
-            for choice in FontChoice::ALL {
-                if theme_option(ui, &palette, &label(choice), selected == choice) {
-                    app.actions.push(Action::SetFont(choice));
-                }
-            }
-        },
-    );
-    let response = response.bidi_selected(&shown);
-    theme::reveal_focus(&response);
-}
-
 fn language_picker(ui: &mut egui::Ui, app: &mut App) {
     let palette = app.palette;
     let selected = app.settings.interface_language;
@@ -1799,17 +1731,20 @@ fn section(
     title: &str,
     add_contents: impl FnOnce(&mut egui::Ui),
 ) {
-    ui.add_space(12.0);
-    theme::text(ui, title, theme::bold(18.0), palette.text);
-    ui.add_space(8.0);
+    ui.add_space(20.0);
+    theme::group_title(ui, title, palette.secondary);
+    ui.add_space(4.0);
+    let line = ui.available_rect_before_wrap();
+    ui.painter().hline(
+        line.x_range(),
+        line.top(),
+        Stroke::new(1.0, palette.outline),
+    );
     Frame::new()
-        .fill(theme::blend(palette.panel, palette.surface, 0.5))
-        .stroke(Stroke::new(1.0, palette.outline))
-        .corner_radius(CornerRadius::same(theme::RADIUS + 2))
         // Every row ends with its own gap, so the bottom margin is smaller.
         .inner_margin(Margin {
-            left: 20,
-            right: 20,
+            left: 0,
+            right: 0,
             top: 16,
             bottom: 6,
         })
@@ -2055,78 +1990,46 @@ fn profile_field(
 /// The version, links to more about ZapFast, and who made it.
 fn about(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 14.0;
-        let (logo, _) = ui.allocate_exact_size(Vec2::splat(44.0), egui::Sense::hover());
-        theme::mark(ui, logo.center(), 44.0);
-        super::mirror::vertical(ui, |ui| {
-            theme::text(
-                ui,
-                format!("ZapFast {}", env!("CARGO_PKG_VERSION")),
-                theme::semibold(16.0),
-                palette.text,
-            );
-            theme::paragraph(
-                ui,
-                crate::i18n::gettext(
-                    app.locale,
-                    "A native WhatsApp client built with Rust, egui, and whatsapp-rust.",
-                ),
-                theme::regular(13.0),
-                palette.secondary,
-            );
-        });
-    });
-    ui.add_space(12.0);
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
-        if let Some(update) = &app.update {
-            let label = crate::i18n::gettext(app.locale, "Update to {version}")
-                .replace("{version}", &update.version);
-            if theme::soft_button(ui, &palette, Some(Icon::Download), &label, false).clicked() {
-                app.actions.push(Action::ShowUpdate);
+    let locale = app.locale;
+    let release = app.update.clone();
+    let checking = app.update_check == crate::updates::CheckState::Checking;
+    widgets::setting_row(
+        ui,
+        &palette,
+        &crate::i18n::gettext(locale, "Check for updates"),
+        &update_status(app).shown,
+        |ui| {
+            let label = if release.is_some() {
+                crate::i18n::gettext(locale, "Download")
+            } else {
+                crate::i18n::gettext(locale, "Check now")
+            };
+            let clicked = ui
+                .add_enabled_ui(!checking, |ui| {
+                    theme::pill_button(ui, &palette, &label, false).clicked()
+                })
+                .inner;
+            if clicked {
+                app.actions.push(match &release {
+                    Some(release) => Action::OpenUrl(release.url.clone()),
+                    None => Action::CheckForUpdates,
+                });
             }
-        }
-        if theme::soft_button(
-            ui,
-            &palette,
-            Some(Icon::Keyboard),
-            &crate::i18n::gettext(app.locale, "Keyboard shortcuts"),
-            false,
-        )
-        .clicked()
-        {
-            app.actions.push(Action::ShowDialog(Dialog::Shortcuts));
-        }
-        if theme::soft_button(
-            ui,
-            &palette,
-            Some(Icon::Info),
-            &crate::i18n::gettext(app.locale, "About"),
-            false,
-        )
-        .clicked()
-        {
-            app.actions.push(Action::ShowDialog(Dialog::About));
-        }
-        if theme::soft_button(
-            ui,
-            &palette,
-            Some(Icon::ExternalLink),
-            &crate::i18n::gettext(app.locale, "Source code"),
-            false,
-        )
-        .clicked()
-        {
-            app.actions
-                .push(Action::OpenUrl(env!("CARGO_PKG_REPOSITORY").to_owned()));
-        }
-    });
-    ui.add_space(14.0);
-    if widgets::credit(ui, &palette, app.locale) {
-        app.actions
-            .push(Action::OpenUrl(widgets::AUTHOR_URL.to_owned()));
-    }
+        },
+    );
+    let source = env!("CARGO_PKG_REPOSITORY");
+    widgets::setting_row(
+        ui,
+        &palette,
+        &crate::i18n::gettext(locale, "Source code on GitHub"),
+        source.trim_start_matches("https://"),
+        |ui| {
+            let label = crate::i18n::gettext(locale, "Open");
+            if theme::pill_button(ui, &palette, &label, false).clicked() {
+                app.actions.push(Action::OpenUrl(source.to_owned()));
+            }
+        },
+    );
 }
 
 /// The Custom title bar switch. Turning it over replaces the window, so it

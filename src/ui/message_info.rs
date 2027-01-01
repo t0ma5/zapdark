@@ -183,6 +183,7 @@ fn bubble(
             palette,
             shown.response.rect,
             palette.bubble_out,
+            true,
             Some(if super::mirror::rtl(ui.ctx()) {
                 widgets::Side::Left
             } else {

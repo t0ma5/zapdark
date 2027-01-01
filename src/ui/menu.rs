@@ -67,7 +67,8 @@ pub fn item_focusable(
         row = row.accessibility_label(accessible);
     }
     let rtl = super::mirror::rtl(menu.ui().ctx());
-    if let Some(icon) = icon {
+    // Menus are words only. The check stays: it says what is on.
+    if let Some(icon) = icon.filter(|icon| matches!(icon, Icon::Check)) {
         row = row.icon(super::mirror::icon(icon, rtl).image(Color32::WHITE, ICON));
     }
     // Mirrored, the icon leads from the right.
@@ -82,12 +83,12 @@ pub fn item_focusable(
 /// A row that opens a submenu of the rows `add` adds.
 pub fn submenu<R>(
     menu: &mut MenuUi<'_>,
-    icon: Icon,
+    _icon: Icon,
     label: &str,
     add: impl FnOnce(&mut MenuUi<'_>) -> R,
 ) -> Option<R> {
     let rtl = super::mirror::rtl(menu.ui().ctx());
-    let row = MenuItem::new(label).icon(super::mirror::icon(icon, rtl).image(Color32::WHITE, ICON));
+    let row = MenuItem::new(label);
     // The submenu opens on a layer of its own; only the row is mirrored.
     let shown = match super::mirror::Flip::of(menu.ui(), rtl) {
         Some(flip) => flip.after(|| menu.submenu(row, add)),

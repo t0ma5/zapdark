@@ -11,7 +11,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use fastframe_autostart::{Autostart, Start, State};
 
 fn autostart() -> Autostart {
-    Autostart::new("zapfast", "ZapFast")
+    Autostart::new("zapdark", "ZapDark")
 }
 
 /// What a finished read or change found.
@@ -112,7 +112,7 @@ fn move_launch_agent() {
     let Some(home) = std::env::var_os("HOME") else {
         return;
     };
-    let old = std::path::Path::new(&home).join("Library/LaunchAgents/me.paolino.zapfast.plist");
+    let old = std::path::Path::new(&home).join("Library/LaunchAgents/io.github.t0ma5.zapdark.plist");
     if !old.is_file() {
         return;
     }

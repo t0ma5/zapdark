@@ -1,0 +1,130 @@
+# ZapDark's only workflow. Windows on ARM for now, Apple silicon later.
+# Upstream's workflows stay in the repository untouched, so merges stay clean.
+name: ZapDark
+
+on:
+  push:
+    branches: [zapdark]
+    paths-ignore:
+      - docs/**
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zapdark-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Optional: without it, GIF search asks for a key in Settings.
+  ZAPFAST_GIPHY_KEY: ${{ secrets.ZAPFAST_GIPHY_KEY }}
+
+jobs:
+  windows-arm64:
+    name: Windows ARM64
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc
+      # The repository pins its toolchain: the target goes to that one too.
+      - run: rustup target add aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-arm64-release
+          cache-on-failure: true
+      - run: cargo build --locked --release --target aarch64-pc-windows-msvc
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+      - name: Check Windows runtime dependencies
+        shell: pwsh
+        run: ./packaging/windows/check-runtime.ps1 -Binary target/aarch64-pc-windows-msvc/release/zapfast.exe
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist/ZapDark
+          cp target/aarch64-pc-windows-msvc/release/zapfast.exe dist/ZapDark/ZapDark.exe
+          cp LICENSE THIRD-PARTY-NOTICES.md dist/ZapDark/
+          cp assets/fonts/Montserrat-LICENSE.txt dist/ZapDark/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ZapDark-windows-arm64
+          path: dist/
+          if-no-files-found: error
+
+  test:
+    name: Tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            args: ''
+          - name: all features
+            args: --all-features
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: GUI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libasound2-dev libpipewire-0.3-dev clang libclang-dev cmake perl
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: test-${{ matrix.name }}
+          cache-on-failure: true
+      - run: cargo test --locked --all-targets --no-fail-fast ${{ matrix.args }}
+
+  screenshots:
+    name: Screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: GUI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libgl1-mesa-dri libegl1 libasound2-dev libpipewire-0.3-dev clang libclang-dev cmake perl xvfb
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: screenshots
+          cache-on-failure: true
+      - run: cargo build --locked --features demo
+      # Offline sample chats only. Each page is a process of its own, so one
+      # that fails does not take the others with it.
+      - name: Take screenshots
+        run: |
+          mkdir -p shots
+          shot() {
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 60 xvfb-run -a -s "-screen 0 1600x1200x24" \
+              target/debug/zapfast --demo --demo-titlebar --demo-page "$2" --demo-size "$3" \
+              --demo-shot "shots/$1.png" --demo-shot-delay 4000 || echo "::warning::no screenshot of $1"
+          }
+          shot chat-dark chat 1280x800
+          shot chat-light chat,light 1280x800
+          shot chat-narrow chat 420x800
+          shot settings settings 1000x1000
+          shot settings-light settings,light 1000x1000
+          shot photo preview 1280x800
+          shot photo-light preview,light 1280x800
+          shot chat-menu chat-menu 1280x800
+          shot header-menu chat-header-menu 1280x800
+          shot login login 1000x800
+          shot info info 1280x800
+          shot poll poll-voted 1280x800
+          shot calls call-bubbles 1280x800
+          shot about about 1000x800
+          ls -la shots
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shots/
+          if-no-files-found: error

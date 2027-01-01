@@ -41,7 +41,7 @@ impl ThemeChoice {
     /// The choices Settings offers, on every platform. Messages shows the
     /// desktop through its window where the platform can, and is opaque in
     /// its own colours elsewhere (see [`crate::backdrop`]).
-    pub const ALL: &[ThemeChoice] = &[Self::System, Self::Light, Self::Dark, Self::Messages];
+    pub const ALL: &[ThemeChoice] = &[Self::Dark, Self::Light, Self::System];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -708,10 +708,10 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             version: SETTINGS_VERSION,
-            theme: ThemeChoice::System,
+            theme: ThemeChoice::Dark,
             messages_theme: false,
             font: FontChoice::System,
-            custom_titlebar: false,
+            custom_titlebar: cfg!(windows),
             interface_language: None,
             custom_theme: None,
             custom_theme_cache: None,
@@ -726,7 +726,7 @@ impl Default for Settings {
             send_read_receipts: true,
             send_typing: true,
             auto_download: true,
-            show_wallpaper: true,
+            show_wallpaper: false,
             wallpaper_color: WallpaperColor::Theme,
             dark_wallpaper_color: WallpaperColor::Theme,
             wallpaper_image: None,
@@ -746,7 +746,7 @@ impl Default for Settings {
             keep_chats_archived: true,
             proxy: String::new(),
             remembered_call_proxy: None,
-            check_for_updates: true,
+            check_for_updates: false,
             download_updates_automatically: false,
             save_contacts_to_phone: true,
             voice_speed: 1.0,

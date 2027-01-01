@@ -27,23 +27,19 @@ pub enum CheckState {
 
 /// ZapFast's releases and the names its installations have had.
 pub const CONFIG: UpdateConfig = UpdateConfig {
-    // Cask and bundle names from before the rename. This also accepts
-    // fastsapp-* marker files and `fastsapp <version>` answers, which no
-    // release produces.
-    legacy_names: &["fastsapp"],
+    legacy_names: &[],
     macos: MacConfig {
-        bundle_ids: &["me.paolino.fastsapp"],
+        bundle_ids: &["io.github.t0ma5.zapdark"],
         executable_names: &[],
-        legacy_bundle_names: &["FastsApp.app"],
+        legacy_bundle_names: &[],
     },
-    publisher_key: Some(include_str!("../assets/update-public-key.hex")),
-    // The next release key, backed up outside GitHub. Releases stay signed
-    // with the current key until installs trust this one too.
-    additional_publisher_keys: &[include_str!("../assets/update-public-key-next.hex")],
+    // No publisher key: ZapDark only asks which release is the newest, and
+    // never downloads or installs one.
+    mac_target: fastframe_update::MacTarget::Arm64Only,
     ..UpdateConfig::new(
-        "crmne/zapfast",
-        "ZapFast",
-        "zapfast",
+        "t0ma5/zapdark",
+        "ZapDark",
+        "zapdark",
         env!("CARGO_PKG_VERSION"),
     )
 };
@@ -66,7 +62,7 @@ mod tests {
     fn update_config_is_valid() {
         CONFIG.validate().unwrap();
         assert_eq!(CONFIG.current_version, env!("CARGO_PKG_VERSION"));
-        assert_eq!(CONFIG.slug, "zapfast");
+        assert_eq!(CONFIG.slug, "zapdark");
     }
 
     #[test]

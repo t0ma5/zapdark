@@ -26,15 +26,15 @@ impl AppDirs {
     }
 
     fn platform() -> Self {
-        match Self::of("zapfast") {
+        match Self::of("zapdark") {
             Some(dirs) => dirs,
             None => {
                 let fallback = std::env::current_dir().unwrap_or_default();
                 Self {
-                    config: fallback.join("zapfast-config"),
-                    state: fallback.join("zapfast-state"),
-                    cache: fallback.join("zapfast-cache"),
-                    runtime: fallback.join("zapfast-run"),
+                    config: fallback.join("zapdark-config"),
+                    state: fallback.join("zapdark-state"),
+                    cache: fallback.join("zapdark-cache"),
+                    runtime: fallback.join("zapdark-run"),
                 }
             }
         }
@@ -64,7 +64,7 @@ impl AppDirs {
 
     /// Standard platform directories for the app.
     fn of(name: &str) -> Option<Self> {
-        let project = ProjectDirs::from("me", "paolino", name)?;
+        let project = ProjectDirs::from("io.github", "t0ma5", name)?;
         let state = project
             .state_dir()
             .map(|path| path.to_path_buf())
@@ -77,24 +77,16 @@ impl AppDirs {
         })
     }
 
-    /// Adopts earlier names, newest first, without replacing existing data.
-    /// Call only after acquiring the instance guard, and never for demo runs.
+    /// ZapDark has no earlier names. ZapFast's folders, and those of the names
+    /// it had before, belong to ZapFast: they are never moved or read.
     pub fn adopt_previous_names(&self) -> std::io::Result<()> {
-        // Only the app's own directories move. eframe's `app.ron` stays where
-        // it is: ZapFast keeps its window in the settings and builds no eframe
-        // storage to read that file (#874).
-        let platform = Self::platform();
-        for name in ["fastsapp", "fastwhatsapp"] {
-            if let Some(old) = Self::of(name) {
-                self.adopt(&old, &platform)?;
-            }
-        }
         Ok(())
     }
 
     /// Moves `old`'s folders to the platform's. One that a variable moved
     /// away stays as the person set it up: it may be on another disk, or
     /// belong to a second profile.
+    #[cfg(test)]
     fn adopt(&self, old: &Self, platform: &Self) -> std::io::Result<()> {
         for (from, usual, to) in [
             (&old.config, &platform.config, &self.config),
@@ -458,6 +450,7 @@ fn runtime_dir(project: &ProjectDirs, state: &Path) -> PathBuf {
 
 /// Rename whole directories so SQLite databases travel with their WAL files.
 /// A failed move stops startup before empty replacement directories are made.
+#[cfg(test)]
 fn adopt_directory(from: &Path, to: &Path) -> std::io::Result<()> {
     if from.is_dir() && !to.try_exists()? {
         if let Some(parent) = to.parent() {

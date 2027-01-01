@@ -295,7 +295,7 @@ fn empty(app: &mut App, ui: &mut egui::Ui) {
     ui.painter().bidi_text(
         center,
         Align2::CENTER_CENTER,
-        "ZapFast",
+        "ZapDark",
         theme::bold(24.0),
         palette.text,
     );
@@ -2488,7 +2488,7 @@ fn composer_pill(palette: &Palette) -> Frame {
     let (fill, edge) = if palette.vibrant() {
         (palette.glass(), palette.glass_edge())
     } else {
-        (palette.bubble_in, Stroke::NONE)
+        (palette.bubble_in, Stroke::new(1.0, palette.outline))
     };
     Frame::new()
         .fill(fill)
@@ -5333,6 +5333,7 @@ fn typing_bubble(ui: &mut egui::Ui, view: &View<'_>, typers: &[(String, String, 
                 &palette,
                 rect,
                 palette.bubble_in,
+                false,
                 Some(widgets::Side::Left),
                 ui.ctx().pixels_per_point(),
                 ui.clip_rect().y_range(),
@@ -6672,6 +6673,7 @@ fn bubble_frame(
                 &palette,
                 inner.response.rect,
                 fill,
+                own,
                 tail,
                 ui.ctx().pixels_per_point(),
                 // The transcript's viewport: own balloons shade down it.
@@ -7275,6 +7277,7 @@ fn reply_card(
                 &palette,
                 rect,
                 fill,
+                message.from_me,
                 None,
                 ui.ctx().pixels_per_point(),
                 ui.clip_rect().y_range(),

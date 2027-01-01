@@ -23,7 +23,8 @@ const PREFIX: &str = "fastsapp:";
 const OK: &str = "ok";
 
 /// Fixed port of copies that predate the lock. They never take it.
-const LEGACY_PORT: u16 = 47_119;
+/// ZapDark's own, so it never takes a running ZapFast for itself.
+const LEGACY_PORT: u16 = 47_219;
 /// Asks the copy on the fixed port which user it runs for.
 const WHOSE: &str = "whose";
 /// Longest request accepted on the legacy port.

@@ -6975,3 +6975,6 @@ msgstr "Tomar foto (Intro)"
 
 #~ msgid "Next pinned message"
 #~ msgstr "Siguiente mensaje fijado"
+
+msgid "Source code on GitHub"
+msgstr "Código fuente en GitHub"

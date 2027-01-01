@@ -23,7 +23,7 @@ use fastframe_ui::{
     TypeStyle, Weight, button_styles, menu_styles, toggle_styles,
 };
 
-use crate::theme::{self, Icon, Palette};
+use crate::theme::{self, Palette};
 
 /// The height of a menu row, as ZapFast's menus have always drawn them.
 pub const MENU_ROW: f32 = 28.0;
@@ -37,9 +37,9 @@ pub fn install(ctx: &egui::Context, palette: &Palette) {
 /// ZapFast's look in `palette`.
 pub fn look(palette: &Palette) -> Look {
     let colors = colors(palette);
-    Look::new("ZapFast", shape(palette))
-        .with_theme(Theme::uniform("ZapFast", colors))
-        .replace(button_styles::Standard, button_styles::Pill)
+    Look::new("ZapDark", shape(palette))
+        .with_theme(Theme::uniform("ZapDark", colors))
+        .replace(button_styles::Standard, Line { palette: *palette })
         .replace(button_styles::Ghost, Soft { palette: *palette })
         .replace(menu_styles::Standard, Menu { palette: *palette })
         .replace(toggle_styles::Switch, Switch { palette: *palette })
@@ -50,7 +50,7 @@ pub fn look(palette: &Palette) -> Look {
 fn colors(palette: &Palette) -> Colors {
     let p = *palette;
     let mut colors = Colors::from_base(
-        "ZapFast",
+        "ZapDark",
         p.dark,
         &BaseColors {
             window: p.window,
@@ -127,14 +127,55 @@ fn controls() -> ControlSizes {
     ControlSizes {
         heights: PerSize::new(26.0, 28.0, 30.0, 32.0),
         paddings: PerSize::new(12.0, 12.0, 12.0, 18.0),
-        text_sizes: PerSize::all(13.0),
+        text_sizes: PerSize::all(12.0),
         icon_sizes: PerSize::all(16.0),
         gaps: PerSize::all(6.0),
     }
 }
 
-/// A quiet button on the surface colour, tinted with the accent while it is
-/// the current choice. It replaces fastframe's ghost button.
+/// A button as a thin border round capitals, never filled: a bright border
+/// for the main action of a box, a quiet one for the others.
+struct Line {
+    palette: Palette,
+}
+
+impl ButtonStyle for Line {
+    fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
+        if button.paint_colors(ui, button.tokens(), 0.0) {
+            return;
+        }
+        let palette = &self.palette;
+        let enabled = button.state.enabled;
+        let strong = button.tint == Some(Tint::Primary)
+            || button.role == fastframe_ui::ButtonRole::Primary;
+        let ink = if button.role == fastframe_ui::ButtonRole::Destructive {
+            palette.danger
+        } else if enabled {
+            palette.text
+        } else {
+            palette.dim
+        };
+        let border = if strong && enabled { ink } else { palette.outline };
+        let fill = if enabled && button.state.hovered {
+            palette.surface_hover
+        } else {
+            Color32::TRANSPARENT
+        };
+        button.paint_frame(0.0, fill, Some(border));
+        button.paint_content(ui, ink, false);
+    }
+
+    fn font(&self, _: &egui::Context, _: &Tokens, _: Size, _: Option<Tint>) -> egui::FontId {
+        theme::medium(12.0)
+    }
+
+    fn cursor(&self) -> Option<egui::CursorIcon> {
+        Some(egui::CursorIcon::PointingHand)
+    }
+}
+
+/// A quiet button: a thin border, bright while it is the current choice. It
+/// replaces fastframe's ghost button.
 struct Soft {
     palette: Palette,
 }
@@ -142,19 +183,23 @@ struct Soft {
 impl ButtonStyle for Soft {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let palette = &self.palette;
-        let (fill, ink) = if button.state.selected {
-            (palette.accent.gamma_multiply(0.18), palette.accent)
-        } else if button.state.hovered {
-            (palette.surface_hover, palette.text)
+        let ink = palette.text;
+        let border = if button.state.selected {
+            palette.text
         } else {
-            (palette.surface, palette.text)
+            palette.outline
         };
-        button.paint_frame(button.rect.height() / 2.0, fill, None);
+        let fill = if button.state.hovered {
+            palette.surface_hover
+        } else {
+            Color32::TRANSPARENT
+        };
+        button.paint_frame(0.0, fill, Some(border));
         button.paint_content(ui, ink, false);
     }
 
     fn font(&self, _: &egui::Context, _: &Tokens, _: Size, _: Option<Tint>) -> egui::FontId {
-        theme::medium(13.0)
+        theme::medium(12.0)
     }
 
     fn cursor(&self) -> Option<egui::CursorIcon> {
@@ -209,10 +254,9 @@ impl MenuStyle for Menu {
     }
 }
 
-/// ZapFast's switch, which shows its state by shape as well as colour: off
-/// is an outlined track with a small grey knob, on a filled track with a
-/// larger white knob carrying a check (WCAG 1.4.1). It replaces fastframe's
-/// switch.
+/// The square switch, which shows its state by shape as well as colour: off
+/// is a small quiet square at the start of its track, on a larger bright one
+/// at its end (WCAG 1.4.1). It replaces fastframe's switch.
 struct Switch {
     palette: Palette,
 }
@@ -223,36 +267,17 @@ impl ToggleStyle for Switch {
         let rect = toggle.indicator;
         let t = toggle.progress;
         let painter = toggle.painter();
-        let fill = egui::lerp(
-            egui::Rgba::from(palette.surface_active)..=egui::Rgba::from(palette.accent),
+        let ink = Color32::from(egui::lerp(
+            egui::Rgba::from(palette.secondary)..=egui::Rgba::from(palette.text),
             t,
-        );
-        let radius = rect.height() / 2.0;
-        painter.rect_filled(rect, radius, Color32::from(fill));
-        // The outline keeps the off track visible on a light panel.
-        if t < 1.0 {
-            painter.rect_stroke(
-                rect,
-                radius,
-                Stroke::new(1.5, palette.secondary.gamma_multiply(1.0 - t)),
-                StrokeKind::Inside,
-            );
-        }
+        ));
+        painter.rect_stroke(rect, 0.0, Stroke::new(1.0, ink), StrokeKind::Inside);
         let center = egui::pos2(
             egui::lerp(rect.left() + 11.0..=rect.right() - 11.0, t),
             rect.center().y,
         );
-        let knob = egui::lerp(
-            egui::Rgba::from(palette.secondary)..=egui::Rgba::from(Color32::WHITE),
-            t,
-        );
-        painter.circle_filled(center, egui::lerp(6.0..=8.0, t), Color32::from(knob));
-        if t > 0.5 {
-            let check = egui::Rect::from_center_size(center, Vec2::splat(12.0));
-            Icon::Check
-                .image(palette.accent.gamma_multiply((t - 0.5) * 2.0), 12.0)
-                .paint_at(ui, check);
-        }
+        let knob = egui::Rect::from_center_size(center, Vec2::splat(egui::lerp(8.0..=14.0, t)));
+        painter.rect_filled(knob, 0.0, ink);
         toggle.paint_label(ui, palette.text);
     }
 
@@ -271,6 +296,7 @@ impl ToggleStyle for Switch {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::theme::Icon;
 
     #[test]
     fn the_palette_drives_the_components() {

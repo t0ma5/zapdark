@@ -23,7 +23,8 @@ pub const DESKTOP_THEMES: fastframe_theme::DesktopThemes = fastframe_theme::Desk
     omarchy_previous_templates: &[include_str!(
         "../contrib/omarchy/previous/zapfast-1.json.tpl"
     )],
-    presets: true,
+    // Dark and light are the looks; no palettes are written to disk.
+    presets: false,
 };
 
 /// The shared palettes, as ZapFast reads them.
@@ -86,28 +87,29 @@ impl Palette {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            panel: Color32::from_rgb(0x11, 0x1b, 0x21),
-            surface: Color32::from_rgb(0x20, 0x2c, 0x33),
-            surface_hover: Color32::from_rgb(0x2a, 0x39, 0x42),
-            surface_active: Color32::from_rgb(0x35, 0x44, 0x4d),
-            outline: Color32::from_rgb(0x22, 0x2d, 0x34),
-            text: Color32::from_rgb(0xe9, 0xed, 0xef),
-            // Secondary and dim text reach WCAG AA (4.5:1) on the window,
-            // panel, surface, and menu colours.
-            secondary: Color32::from_rgb(0x97, 0xa5, 0xae),
-            dim: Color32::from_rgb(0x8a, 0x98, 0x9f),
-            accent: Color32::from_rgb(0x00, 0xa8, 0x84),
-            accent_hover: Color32::from_rgb(0x06, 0xcf, 0x9c),
-            on_accent: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            danger: Color32::from_rgb(0xf1, 0x5c, 0x6d),
-            warning: Color32::from_rgb(0xff, 0xd2, 0x79),
-            overlay: Color32::from_rgb(0x23, 0x31, 0x38),
+            window: Color32::from_rgb(0x11, 0x11, 0x11),
+            panel: Color32::from_rgb(0x11, 0x11, 0x11),
+            // The second gray: text fields, hover and the chosen row.
+            surface: Color32::from_rgb(0x1c, 0x1c, 0x1c),
+            surface_hover: Color32::from_rgb(0x1c, 0x1c, 0x1c),
+            surface_active: Color32::from_rgb(0x1c, 0x1c, 0x1c),
+            outline: Color32::from_rgb(0x2c, 0x2c, 0x2c),
+            text: Color32::from_rgb(0xe6, 0xe6, 0xe6),
+            secondary: Color32::from_rgb(0x8c, 0x8c, 0x8c),
+            dim: Color32::from_rgb(0x8c, 0x8c, 0x8c),
+            // No accent colour: chosen and important are the text colour.
+            accent: Color32::from_rgb(0xe6, 0xe6, 0xe6),
+            accent_hover: Color32::from_rgb(0xe6, 0xe6, 0xe6),
+            on_accent: Color32::from_rgb(0x11, 0x11, 0x11),
+            danger: Color32::from_rgb(0xe0, 0x80, 0x80),
+            warning: Color32::from_rgb(0xd9, 0xb4, 0x5a),
+            overlay: Color32::from_rgb(0x11, 0x11, 0x11),
             shadow: Color32::from_black_alpha(140),
-            chat: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            bubble_in: Color32::from_rgb(0x20, 0x2c, 0x33),
-            bubble_out: Color32::from_rgb(0x00, 0x5c, 0x4b),
-            link: Color32::from_rgb(0x53, 0xbd, 0xeb),
+            chat: Color32::from_rgb(0x11, 0x11, 0x11),
+            bubble_in: Color32::from_rgb(0x11, 0x11, 0x11),
+            bubble_out: Color32::from_rgb(0x11, 0x11, 0x11),
+            link: Color32::from_rgb(0xe6, 0xe6, 0xe6),
+            // The one colour kept: read and delivered differ by nothing else.
             read: Color32::from_rgb(0x53, 0xbd, 0xeb),
             focus: None,
             bubbles: BubbleStyle::WhatsApp,
@@ -185,31 +187,29 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            window: Color32::from_rgb(0xf0, 0xf2, 0xf5),
-            panel: Color32::from_rgb(0xff, 0xff, 0xff),
-            surface: Color32::from_rgb(0xf0, 0xf2, 0xf5),
-            surface_hover: Color32::from_rgb(0xe6, 0xe9, 0xec),
-            surface_active: Color32::from_rgb(0xd9, 0xdd, 0xe1),
-            outline: Color32::from_rgb(0xe9, 0xed, 0xef),
-            text: Color32::from_rgb(0x11, 0x1b, 0x21),
-            // Secondary and dim text reach WCAG AA (4.5:1) on the window,
-            // panel, surface, chat, and menu colours. The accent is the green
-            // WhatsApp uses in its light theme, readable as text on white and
-            // under white button labels.
-            secondary: Color32::from_rgb(0x51, 0x5f, 0x67),
-            dim: Color32::from_rgb(0x63, 0x6b, 0x72),
-            accent: Color32::from_rgb(0x00, 0x80, 0x69),
-            accent_hover: Color32::from_rgb(0x00, 0x6e, 0x5a),
-            on_accent: Color32::WHITE,
-            danger: Color32::from_rgb(0xea, 0x00, 0x38),
-            warning: Color32::from_rgb(0xa0, 0x6b, 0x00),
-            overlay: Color32::from_rgb(0xff, 0xff, 0xff),
+            window: Color32::from_rgb(0xfa, 0xfa, 0xfa),
+            panel: Color32::from_rgb(0xfa, 0xfa, 0xfa),
+            // The second gray: text fields, hover and the chosen row.
+            surface: Color32::from_rgb(0xef, 0xef, 0xef),
+            surface_hover: Color32::from_rgb(0xef, 0xef, 0xef),
+            surface_active: Color32::from_rgb(0xef, 0xef, 0xef),
+            outline: Color32::from_rgb(0xdc, 0xdc, 0xdc),
+            text: Color32::from_rgb(0x1a, 0x1a, 0x1a),
+            secondary: Color32::from_rgb(0x6b, 0x6b, 0x6b),
+            dim: Color32::from_rgb(0x6b, 0x6b, 0x6b),
+            // No accent colour: chosen and important are the text colour.
+            accent: Color32::from_rgb(0x1a, 0x1a, 0x1a),
+            accent_hover: Color32::from_rgb(0x1a, 0x1a, 0x1a),
+            on_accent: Color32::from_rgb(0xfa, 0xfa, 0xfa),
+            danger: Color32::from_rgb(0xb0, 0x30, 0x30),
+            warning: Color32::from_rgb(0x7a, 0x5a, 0x00),
+            overlay: Color32::from_rgb(0xfa, 0xfa, 0xfa),
             shadow: Color32::from_black_alpha(LIGHT_SHADOW_ALPHA),
-            chat: Color32::from_rgb(0xef, 0xea, 0xe2),
-            bubble_in: Color32::from_rgb(0xff, 0xff, 0xff),
-            bubble_out: Color32::from_rgb(0xd9, 0xfd, 0xd3),
-            link: Color32::from_rgb(0x02, 0x7e, 0xb5),
-            // The lighter blue vanished on the green outgoing bubble.
+            chat: Color32::from_rgb(0xfa, 0xfa, 0xfa),
+            bubble_in: Color32::from_rgb(0xfa, 0xfa, 0xfa),
+            bubble_out: Color32::from_rgb(0xfa, 0xfa, 0xfa),
+            link: Color32::from_rgb(0x1a, 0x1a, 0x1a),
+            // The one colour kept: read and delivered differ by nothing else.
             read: Color32::from_rgb(0x02, 0x7e, 0xb5),
             focus: None,
             bubbles: BubbleStyle::WhatsApp,
@@ -255,6 +255,10 @@ impl Palette {
     /// opaque.
     pub fn rail(&self) -> Color32 {
         let sidebar = self.sidebar();
+        // One background everywhere: a line separates the rail instead.
+        if !self.vibrant() {
+            return sidebar;
+        }
         let shade = if self.dark {
             DARK_RAIL_SHADE
         } else {
@@ -440,6 +444,10 @@ impl Palette {
     /// a light one, where the text is dark, it moves toward white instead,
     /// which shows on tinted surfaces and vanishes on white ones.
     pub fn raised_edge(&self, fill: Color32) -> Color32 {
+        // Nothing is raised in ZapDark's flat look.
+        if !self.vibrant() {
+            return Color32::TRANSPARENT;
+        }
         if self.dark {
             fill.lerp_to_gamma(self.text, DARK_EDGE_TINT)
         } else {
@@ -449,6 +457,10 @@ impl Palette {
 
     /// Group-sender color derived from the avatar hue.
     pub fn sender(&self, hue: f32) -> Color32 {
+        // Only content has colour: names are told apart by their words.
+        if !self.vibrant() {
+            return self.text;
+        }
         if self.dark {
             hsl(hue, 0.6, 0.68)
         } else {
@@ -458,6 +470,14 @@ impl Palette {
 
     /// Avatar background derived from the chat hue.
     pub fn avatar(&self, hue: f32) -> Color32 {
+        // A gray that white initials read on in both themes.
+        if !self.vibrant() {
+            return if self.dark {
+                self.outline
+            } else {
+                self.secondary
+            };
+        }
         let (saturation, lightness) = if self.dark {
             (0.38, 0.42)
         } else {
@@ -663,6 +683,7 @@ fn tabular_family(weight: fastframe_fonts::Weight) -> egui::FontFamily {
 /// Installs fonts, icons, and base style.
 pub fn install(ctx: &egui::Context) {
     install_fonts(ctx);
+    crate::square::install(ctx);
     // A size-bounded image loader on top of egui_extras', so a received
     // thumbnail or photo declaring absurd dimensions cannot allocate past a
     // ceiling (a zero-click DoS otherwise); see `crate::bounded_image`.
@@ -735,7 +756,7 @@ pub fn apply(ctx: &egui::Context, palette: &Palette) {
     visuals.grid.striped = false;
     visuals.table.striped = false;
     visuals.slider_trailing_fill = true;
-    visuals.handle_shape = egui::style::HandleShape::Circle;
+    visuals.handle_shape = egui::style::HandleShape::Rect { aspect_ratio: 1.0 };
 
     use egui::FontFamily::{Monospace, Proportional};
     use egui::{FontId, TextStyle};
@@ -817,9 +838,112 @@ fn install_fonts(ctx: &egui::Context) {
         .primary(primary)
         .definitions();
     add_tabular(&mut fonts);
+    add_montserrat(&mut fonts);
     text_rendering().apply_to(&mut fonts);
     ctx.set_fonts(fonts);
     crate::markup::fonts_changed(ctx);
+}
+
+/// Draws the interface in Montserrat (SIL Open Font License 1.1, see
+/// `assets/fonts/Montserrat-LICENSE.txt`) in place of the face the families
+/// were set up with. Inter follows it for the letters Montserrat's file
+/// lacks, such as Cyrillic and Greek, then the installed fonts as before.
+/// Montserrat comes in three weights, so bold is its semibold.
+fn add_montserrat(fonts: &mut egui::FontDefinitions) {
+    use fastframe_fonts::Weight;
+    const REGULAR: &[u8] = include_bytes!("../assets/fonts/montserrat_regular.ttf");
+    const MEDIUM: &[u8] = include_bytes!("../assets/fonts/montserrat_medium.ttf");
+    const SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/montserrat_semibold.ttf");
+    for weight in Weight::ALL {
+        let data = match weight {
+            Weight::Regular => REGULAR,
+            Weight::Medium => MEDIUM,
+            Weight::SemiBold | Weight::Bold => SEMIBOLD,
+        };
+        let name = format!("montserrat-{}", weight.name());
+        fonts.font_data.insert(
+            name.clone(),
+            std::sync::Arc::new(egui::FontData::from_static(data)),
+        );
+        let family = fonts.families.entry(weight.family()).or_default();
+        family.insert(0, format!("zapfast-tabular-{}", weight.name()));
+        family.insert(0, name);
+    }
+}
+
+/// Whether the interface is in Turkish, whose small i has a dotted capital.
+static TURKISH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Tells [`caps`] the interface's language.
+pub fn set_caps_locale(locale: crate::i18n::Locale) {
+    TURKISH.store(
+        locale == crate::i18n::Locale::Turkish,
+        std::sync::atomic::Ordering::Relaxed,
+    );
+}
+
+/// A label in capitals: titles, tabs and buttons of a few words. Scripts
+/// without capitals come back unchanged.
+pub fn caps(text: &str) -> String {
+    capitals(text, TURKISH.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+fn capitals(text: &str, turkish: bool) -> String {
+    if turkish {
+        text.replace('i', "\u{130}").to_uppercase()
+    } else {
+        text.to_uppercase()
+    }
+}
+
+/// The space between the letters of a label in capitals, in parts of its
+/// size. None in right-to-left scripts, whose letters join.
+fn caps_spacing(text: &str, size: f32, em: f32) -> f32 {
+    if fastframe_ui::bidi::has_rtl(text) {
+        0.0
+    } else {
+        size * em
+    }
+}
+
+/// How wide [`title`] draws `text`.
+pub fn title_width(ui: &egui::Ui, text: &str) -> f32 {
+    let shown = caps(text);
+    let galley =
+        ui.painter()
+            .bidi_layout_no_wrap(shown.clone(), semibold(TITLE_SIZE), Color32::WHITE);
+    galley.size().x + caps_spacing(text, TITLE_SIZE, 0.15) * shown.chars().count() as f32
+}
+
+const TITLE_SIZE: f32 = 14.0;
+
+/// A page's title: small capitals, wide apart. Screen readers get the words
+/// as they were written.
+pub fn title(ui: &mut egui::Ui, label: &str, color: Color32) -> Response {
+    spaced(ui, label, semibold(TITLE_SIZE), 0.15, color)
+}
+
+/// The title over a group of rows.
+pub fn group_title(ui: &mut egui::Ui, label: &str, color: Color32) -> Response {
+    spaced(ui, label, medium(11.0), 0.1, color)
+}
+
+fn spaced(ui: &mut egui::Ui, label: &str, font: egui::FontId, em: f32, color: Color32) -> Response {
+    let spacing = caps_spacing(label, font.size, em);
+    let response = ui.add(
+        crate::bidi::label_widget(
+            ui,
+            egui::RichText::new(caps(label))
+                .font(font)
+                .extra_letter_spacing(spacing)
+                .color(color),
+            egui::TextWrapMode::Truncate,
+        )
+        .selectable(false),
+    );
+    let enabled = ui.is_enabled();
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, enabled, label));
+    response
 }
 
 /// Registers Inter at each weight as the [`tabular`] families, each falling
@@ -1067,6 +1191,18 @@ pub fn circle_button(
     tooltip: &str,
 ) -> Response {
     let icon_size = diameter * 0.46;
+    // Nothing is filled with the text colour: the icon takes it instead.
+    let strong = fastframe_ui::tokens(ui.ctx()).primary.background;
+    let (fill, icon_color) = if fill == strong {
+        (Color32::TRANSPARENT, strong)
+    } else {
+        (fill, icon_color)
+    };
+    let fill_hover = if fill_hover == strong {
+        Color32::TRANSPARENT
+    } else {
+        fill_hover
+    };
     let response = ui.add(
         fastframe_ui::Button::icon_only(icon.image(icon_color, icon_size))
             .height(diameter)
@@ -1118,7 +1254,11 @@ pub fn mark(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
 /// Draws the logo's shape in two flat colours, for the empty conversation's
 /// faint watermark.
 pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32, disc: Color32, glyph: Color32) {
-    ui.painter().circle_filled(center, diameter / 2.0, disc);
+    ui.painter().rect_filled(
+        egui::Rect::from_center_size(center, Vec2::splat(diameter)),
+        0.0,
+        disc,
+    );
     // Match `packaging/icons/zapfast-small.svg`: the bubble sits a little
     // right of and above the centre, where its tail balances it.
     let icon_size = diameter * 0.674;
@@ -1149,7 +1289,12 @@ pub(crate) fn pill_button_with_size(
     } else {
         fastframe_ui::ButtonRole::Normal
     };
-    let response = ui.add(fastframe_ui::Button::new(label).role(role).size(size));
+    let response = ui.add(
+        fastframe_ui::Button::new(caps(label))
+            .role(role)
+            .size(size)
+            .accessibility_label(label),
+    );
     reveal_focus(&response);
     focus_outline_on_fill(
         ui,
@@ -1174,7 +1319,7 @@ pub fn soft_button(
     label: &str,
     active: bool,
 ) -> Response {
-    let mut button = fastframe_ui::Button::new(label)
+    let mut button = fastframe_ui::Button::new(caps(label))
         .style(&fastframe_ui::button_styles::Ghost)
         .size(fastframe_ui::Size::Medium)
         .selected(active);
@@ -1200,7 +1345,7 @@ const SOFT_ICON: f32 = 15.0;
 pub fn soft_button_width(ui: &egui::Ui, label: &str, icon: bool) -> f32 {
     let galley = ui
         .painter()
-        .bidi_layout_no_wrap(label.to_owned(), medium(13.0), Color32::WHITE);
+        .bidi_layout_no_wrap(caps(label), medium(12.0), Color32::WHITE);
     let icon_width = if icon { SOFT_ICON + 6.0 } else { 0.0 };
     (galley.size().x + icon_width + 24.0).ceil()
 }

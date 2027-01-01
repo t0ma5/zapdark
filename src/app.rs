@@ -1690,8 +1690,8 @@ fn tray_config(lockable: bool, locale: crate::i18n::Locale) -> fastframe_tray::C
     use crate::i18n::gettext;
     use fastframe_tray::MenuItem;
     fastframe_tray::Config {
-        id: "zapfast",
-        title: "ZapFast".into(),
+        id: "zapdark",
+        title: "ZapDark".into(),
         icon: crate::util::app_icon_rgba,
         template_icon: Some(crate::util::tray_template_rgba),
         // The icon changes with the unread count, which a host that has the
@@ -9504,6 +9504,7 @@ impl App {
                 palette
             }
         });
+        crate::theme::set_caps_locale(self.locale);
         if crate::theme::apply_text_rendering_change(ctx) {
             self.applied_dark = None;
         }
@@ -20171,14 +20172,14 @@ mod tests {
         let (mut app, mut commands) = two_accounts(directory.path());
         let ctx = egui::Context::default();
         app.apply(
-            Action::SetInterfaceLanguage(Some(crate::i18n::Locale::Dutch)),
+            Action::SetInterfaceLanguage(Some(crate::i18n::Locale::Spanish)),
             &ctx,
         );
-        assert_eq!(app.locale, crate::i18n::Locale::Dutch);
+        assert_eq!(app.locale, crate::i18n::Locale::Spanish);
         assert!(
             std::iter::from_fn(|| commands.try_recv().ok()).any(|command| matches!(
                 command,
-                Command::SetLocale(locale) if locale == crate::i18n::Locale::Dutch
+                Command::SetLocale(locale) if locale == crate::i18n::Locale::Spanish
             )),
             "the hidden account's worker is told too"
         );
@@ -20197,7 +20198,7 @@ mod tests {
             vec![("1@s.whatsapp.net".to_owned(), "You".to_owned())],
         ));
         app.apply(
-            Action::SetInterfaceLanguage(Some(crate::i18n::Locale::Dutch)),
+            Action::SetInterfaceLanguage(Some(crate::i18n::Locale::Spanish)),
             &ctx,
         );
         assert!(
@@ -25086,31 +25087,31 @@ mod tests {
     #[test]
     fn the_tray_menu_follows_the_interface_language() {
         use crate::i18n::Locale;
-        let dutch = super::tray_config(false, Locale::Dutch);
+        let dutch = super::tray_config(false, Locale::Spanish);
         assert_eq!(
             dutch.menu,
             [
                 fastframe_tray::MenuItem::action(
                     super::TRAY_SHOW,
-                    crate::i18n::gettext(Locale::Dutch, "Show or hide ZapFast")
+                    crate::i18n::gettext(Locale::Spanish, "Show or hide ZapFast")
                 ),
                 fastframe_tray::MenuItem::action(
                     super::TRAY_LOCK,
-                    crate::i18n::gettext(Locale::Dutch, "Lock ZapFast")
+                    crate::i18n::gettext(Locale::Spanish, "Lock ZapFast")
                 )
                 .visible(false),
                 fastframe_tray::MenuItem::Separator,
                 fastframe_tray::MenuItem::action(
                     super::TRAY_QUIT,
-                    crate::i18n::gettext(Locale::Dutch, "Quit")
+                    crate::i18n::gettext(Locale::Spanish, "Quit")
                 ),
             ]
         );
         let mut app = app();
         assert_eq!(app.tray_locale, Locale::default());
-        app.locale = Locale::Dutch;
+        app.locale = Locale::Spanish;
         app.handle_tray();
-        assert_eq!(app.tray_locale, Locale::Dutch);
+        assert_eq!(app.tray_locale, Locale::Spanish);
     }
 
     /// The tray offers "Lock ZapFast" as soon as a password is set and stops
@@ -35151,7 +35152,7 @@ mod name_tests {
     fn our_own_name_reads_in_the_interface_language() {
         let mut app = app();
         let me = app.me.clone().expect("the account's own id");
-        app.locale = crate::i18n::Locale::Dutch;
+        app.locale = crate::i18n::Locale::Spanish;
         let you = crate::i18n::gettext(app.locale, "You");
         assert_ne!(you, "You", "the catalog translates the name");
         assert_eq!(app.display_name_or(&me, None), you);
@@ -36348,7 +36349,7 @@ mod app_lock_tests {
         app.lock_app();
         app.maybe_notify(CHAT, &message);
         let shown = app.notifications.shown.last().unwrap();
-        assert_eq!(shown.title, "ZapFast");
+        assert_eq!(shown.title, "ZapDark");
         assert_eq!(shown.body, "New message");
         assert_eq!(shown.picture, None);
         assert_eq!(
@@ -36404,7 +36405,7 @@ mod app_lock_tests {
         app.settings.notification_content = false;
         app.maybe_notify(CHAT, &message);
         let shown = app.notifications.shown.last().unwrap().clone();
-        assert_eq!(shown.title, "ZapFast");
+        assert_eq!(shown.title, "ZapDark");
         assert_eq!(shown.body, "New message");
         assert_eq!(shown.picture, None);
         assert_eq!(
@@ -37043,7 +37044,7 @@ mod app_lock_tests {
         let after = Instant::now();
         app.flush_pending_notifications(after + READ_SYNC_GRACE + Duration::from_millis(10));
         assert_eq!(app.notifications.shown.len(), 1);
-        assert_eq!(app.notifications.shown[0].title, "ZapFast");
+        assert_eq!(app.notifications.shown[0].title, "ZapDark");
         assert_eq!(app.notifications.shown[0].body, "New message");
     }
 
