@@ -1,0 +1,68 @@
+# ZapDark for Macs with Apple silicon (M1 to M5: one build runs on all).
+# Runs only when started by hand:
+#   gh workflow run zapdark-macos.yml -R t0ma5/zapdark --ref zapdark
+name: ZapDark for Mac
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Optional: without it, GIF search asks for a key in Settings.
+  ZAPFAST_GIPHY_KEY: ${{ secrets.ZAPFAST_GIPHY_KEY }}
+
+jobs:
+  apple-silicon:
+    name: Apple silicon
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      # The repository pins its toolchain: the target goes to that one too.
+      - run: rustup target add aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: apple-silicon-release
+          cache-on-failure: true
+      - run: cargo build --locked --release --target aarch64-apple-darwin
+
+      # Signed ad hoc, which Apple silicon requires of every app. Without a
+      # paid Apple certificate macOS asks before the first start.
+      - name: App and disk image
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          mkdir -p image dist
+          bash packaging/macos/bundle.sh target/aarch64-apple-darwin/release/zapfast image/ZapDark.app "$version"
+          ln -s /Applications image/Applications
+          mkdir image/Licenses
+          cp LICENSE THIRD-PARTY-NOTICES.md assets/fonts/Montserrat-LICENSE.txt image/Licenses/
+          hdiutil create -volname ZapDark -srcfolder image -ov -format UDZO "dist/ZapDark-$version-apple-silicon.dmg"
+
+      # Checks the app inside the finished image, not the one it was made from.
+      - name: Check the disk image
+        run: |
+          mkdir mounted
+          hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint mounted
+          app=mounted/ZapDark.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          test "$(lipo -archs "$app/Contents/MacOS/zapfast")" = arm64
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = io.github.t0ma5.zapdark
+          "$app/Contents/MacOS/zapfast" --version
+          # Only what macOS itself ships may be linked.
+          if otool -L "$app/Contents/MacOS/zapfast" | tail -n +2 | grep -vE '^[[:space:]]+(/System/Library|/usr/lib)/'; then
+            echo "::error::the app needs a library that macOS does not have"
+            exit 1
+          fi
+          hdiutil detach mounted
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ZapDark-apple-silicon
+          path: dist/*.dmg
+          if-no-files-found: error
