@@ -36,12 +36,21 @@ const TRACKERS: &[&str] = &[
     "vero_id",
     "ref_src",
     "ref_url",
-    "amp",
     "amp_js_v",
     "amp_gsa",
     "usqp",
-    "outputtype",
 ];
+
+/// Whether the parameter asks for the AMP copy of a page. `?amp=fender` and
+/// `?outputType=pdf` are the page's own.
+fn asks_for_amp(key: &str, value: &str) -> bool {
+    let value = value.to_ascii_lowercase();
+    match key {
+        "amp" => matches!(value.as_str(), "" | "1" | "true" | "yes" | "amp"),
+        "outputtype" => value == "amp",
+        _ => false,
+    }
+}
 
 /// Parameters that track on these sites only: elsewhere they may mean
 /// something.
@@ -124,11 +133,12 @@ fn query_free(host: &str, path: &str) -> bool {
 }
 
 /// Whether the parameter `key` of a page on `host` only tracks.
-fn tracks(host: &str, key: &str) -> bool {
+fn tracks(host: &str, key: &str, value: &str) -> bool {
     let key = key.to_ascii_lowercase();
     let key = key.as_str();
     key.starts_with("utm_")
         || TRACKERS.contains(&key)
+        || asks_for_amp(key, value)
         || SITE_TRACKERS
             .iter()
             .any(|(sites, names)| names.contains(&key) && sites.iter().any(|site| on(host, site)))
@@ -198,9 +208,9 @@ pub fn clean_url(href: &str) -> Option<String> {
     let host = url.host_str()?.to_ascii_lowercase();
     let all = query_free(&host, url.path());
     let keeps = |pair: &&str| {
-        let key = pair.split('=').next().unwrap_or_default();
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
         // Which picture of an Instagram post the link is about.
-        key == "img_index" || (!all && !tracks(&host, key))
+        key == "img_index" || (!all && !tracks(&host, key, value))
     };
     let mut trimmed = false;
     if let Some(query) = url.query().map(str::to_owned) {
@@ -267,6 +277,51 @@ fn typed_scheme(token: &str) -> bool {
         .is_some_and(|(scheme, _)| !scheme.contains(['.', '/', '?', '#']))
 }
 
+/// The characters that format a message's text.
+const MARKS: [char; 4] = ['*', '_', '~', '`'];
+
+/// Where the address at the start of `run` ends. A run has no spaces, but more
+/// can follow the address in it: a mark that closes the formatting opened in
+/// `before`, as in `*https://…*_https://…_`, or another address after a comma.
+/// A tracker's value must not take them along.
+fn address_end(before: &str, run: &str) -> usize {
+    let line = before.rsplit('\n').next().unwrap_or_default();
+    let opened = MARKS.map(|mark| line.contains(mark));
+    let closes = |mark: char, rest: &str| {
+        let was_opened = MARKS
+            .iter()
+            .zip(opened)
+            .any(|(known, opened)| *known == mark && opened);
+        was_opened
+            && rest.chars().next().is_none_or(|next| {
+                MARKS.contains(&next) || matches!(next, ',' | ';' | ':' | '!' | ')' | ']' | '|')
+            })
+    };
+    for (at, c) in run.char_indices() {
+        let rest = &run[at + c.len_utf8()..];
+        let ends = match c {
+            ',' | ';' => scheme_length(rest).is_some(),
+            '|' => rest.starts_with('|'),
+            _ => closes(c, rest),
+        };
+        if ends {
+            return at;
+        }
+    }
+    run.len()
+}
+
+/// The length of the `https://` or `http://` that `text` starts with.
+fn scheme_length(text: &str) -> Option<usize> {
+    ["https://", "http://"]
+        .into_iter()
+        .find(|scheme| {
+            text.get(..scheme.len())
+                .is_some_and(|head| head.eq_ignore_ascii_case(scheme))
+        })
+        .map(str::len)
+}
+
 /// `text` with the trackers and AMP wrappers of its links gone, or nothing
 /// when none has any. Everything around the links stays as typed.
 pub fn clean_text(text: &str) -> Option<String> {
@@ -277,18 +332,32 @@ pub fn clean_text(text: &str) -> Option<String> {
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
     for range in crate::markup::link_ranges(text) {
-        let token = &text[range.clone()];
-        let clean = if typed_scheme(token) {
-            clean_url(token)
-        } else {
-            // A link typed without https:// stays without it.
-            clean_url(&format!("https://{token}"))
-                .map(|url| url.strip_prefix("https://").unwrap_or(&url).to_owned())
-        };
-        if let Some(clean) = clean {
-            out.push_str(&text[copied..range.start]);
-            out.push_str(&clean);
-            copied = range.end;
+        let mut start = range.start;
+        while start < range.end {
+            let end = start + address_end(&text[..start], &text[start..range.end]);
+            let token = &text[start..end];
+            let clean = if typed_scheme(token) {
+                clean_url(token)
+            } else {
+                // A link typed without https:// stays without it.
+                clean_url(&format!("https://{token}"))
+                    .map(|url| url.strip_prefix("https://").unwrap_or(&url).to_owned())
+            };
+            if let Some(clean) = clean {
+                out.push_str(&text[copied..start]);
+                out.push_str(&clean);
+                copied = end;
+            }
+            // Another address in the same run.
+            let rest = &text[end..range.end];
+            let Some(next) = rest
+                .char_indices()
+                .map(|(at, _)| at)
+                .find(|at| scheme_length(&rest[*at..]).is_some())
+            else {
+                break;
+            };
+            start = end + next;
         }
     }
     (copied > 0).then(|| {
@@ -469,6 +538,41 @@ mod tests {
         assert!(!typed_scheme("example.com"));
     }
 
+    /// What stands right after a link, without a space, is never taken for
+    /// the value of its tracker.
+    #[test]
+    fn what_follows_a_link_stays() {
+        for (typed, sent) in [
+            (
+                "*https://a.example/?utm_source=x*_https://b.example/?q=1_",
+                "*https://a.example/*_https://b.example/?q=1_",
+            ),
+            (
+                "*https://a.example/p?fbclid=1*_https://b.example/p?gclid=2_",
+                "*https://a.example/p*_https://b.example/p_",
+            ),
+            (
+                "*see https://a.example/p?utm_source=x*",
+                "*see https://a.example/p*",
+            ),
+            (
+                "https://a.example/p?utm_source=x,https://b.example/p",
+                "https://a.example/p,https://b.example/p",
+            ),
+            (
+                "||https://a.example/p?utm_source=x||",
+                "||https://a.example/p||",
+            ),
+            // A mark inside a value is no end.
+            (
+                "_see https://a.example/p?utm_campaign=big_sale&id=1_",
+                "_see https://a.example/p?id=1_",
+            ),
+        ] {
+            assert_eq!(clean_text(typed).as_deref(), Some(sent));
+        }
+    }
+
     #[test]
     fn amp_links_become_the_page_itself() {
         for (typed, sent) in [
@@ -509,6 +613,9 @@ mod tests {
             "https://ads.tiktok.com/i18n/signup?region=es",
             "https://www.instagram.com/oauth/authorize?client_id=1&response_type=code",
             "https://example.com/?si=1&s=2&t=3&tag=4",
+            "https://example.com/shop?amp=fender",
+            "https://example.com/report?outputType=pdf",
+            "https://example.com/a%20b?flag&q=a%20b",
             // Pages that are named so.
             "https://en.wikipedia.org/wiki/Amp",
             "https://www.reddit.com/r/amp/",

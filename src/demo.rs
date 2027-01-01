@@ -28262,9 +28262,8 @@ mod tests {
 
     #[test]
     fn a_double_click_between_two_messages_replies() {
-        let reply = reply_after_double_click("text", |rect, _| {
-            rect.right_top() + egui::vec2(120.0, -1.5)
-        });
+        let reply =
+            reply_after_double_click("text", |rect, _| rect.right_top() + egui::vec2(120.0, -1.5));
         assert_eq!(reply.as_deref(), Some("text"));
     }
 
