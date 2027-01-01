@@ -1,10 +1,15 @@
 # ZapDark for Macs with Apple silicon (M1 to M5: one build runs on all).
 # Runs only when started by hand:
-#   gh workflow run zapdark-macos.yml -R t0ma5/zapdark --ref zapdark
+#   gh workflow run zapdark-macos.yml -R t0ma5/zapdark --ref zapdark -f source=1.0.0
 name: ZapDark for Mac
 
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: Tag or branch to build (empty for the branch it is started on)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -21,6 +26,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin
@@ -59,10 +66,82 @@ jobs:
             echo "::error::the app needs a library that macOS does not have"
             exit 1
           fi
+          cp -R "$app" "$RUNNER_TEMP/ZapDark.app"
           hdiutil detach mounted
+
+      # Nothing of the window is kept: it may show a code to link a phone with.
+      - name: Start the app
+        timeout-minutes: 3
+        run: |
+          "$RUNNER_TEMP/ZapDark.app/Contents/MacOS/zapfast" > /dev/null 2>&1 &
+          app=$!
+          sleep 20
+          if ! kill -0 "$app" 2>/dev/null; then
+            wait "$app" && code=0 || code=$?
+            echo "::error::the app ended by itself after its start, with code $code"
+            exit 1
+          fi
+          kill "$app"
 
       - uses: actions/upload-artifact@v7
         with:
           name: ZapDark-apple-silicon
           path: dist/*.dmg
           if-no-files-found: error
+
+  test:
+    name: Tests on a Mac (${{ matrix.name }})
+    runs-on: macos-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            args: ''
+          - name: all features
+            args: --all-features
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: mac-test-${{ matrix.name }}
+          cache-on-failure: true
+      - run: cargo test --locked --all-targets --no-fail-fast ${{ matrix.args }}
+
+  # The offline sample chats, drawn by a real Mac window.
+  screenshots:
+    name: Screenshots on a Mac
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: mac-screenshots
+          cache-on-failure: true
+      - run: cargo build --locked --features demo
+      - name: Take screenshots
+        timeout-minutes: 10
+        run: |
+          mkdir -p shots
+          for page in chat settings preview login; do
+            target/debug/zapfast --demo --demo-page "$page" --demo-size 1280x800 \
+              --demo-shot "shots/$page.png" --demo-shot-delay 8000 &
+            demo=$!
+            sleep 6
+            screencapture -x "shots/$page-screen.png" || true
+            wait "$demo"
+            test -s "shots/$page.png"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac-screenshots
+          path: shots/
