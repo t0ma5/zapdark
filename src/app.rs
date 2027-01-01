@@ -14604,7 +14604,12 @@ impl App {
         self.theme_transition.paint(ctx);
         // Release the image caches of everything that scrolled away, and the
         // frames of animations that stopped.
-        crate::image_cache::sweep(ctx);
+        let budget = if self.image_preview.is_some() {
+            crate::image_cache::BUDGET
+        } else {
+            crate::image_cache::CHAT_BUDGET
+        };
+        crate::image_cache::sweep_to(ctx, budget);
         crate::animation::sweep(ctx);
         crate::animation::sweep_scope(ctx, crate::ui::picker::gif_animations());
         // Only fading info toasts animate. Errors wait for the reader.

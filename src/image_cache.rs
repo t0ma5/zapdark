@@ -9,10 +9,15 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-/// Decoded pixels kept resident, in bytes. Anything the current frame drew is
-/// always kept, so this only bounds what has scrolled away. A count would
-/// hold a hundred small thumbnails and a hundred full photos alike.
+/// Decoded pixels kept resident while a photo is open, in bytes: room for it
+/// and the ones beside it. Anything the current frame drew is always kept, so
+/// this only bounds what has scrolled away. A count would hold a hundred small
+/// thumbnails and a hundred full photos alike.
 pub(crate) const BUDGET: usize = 48 * 1024 * 1024;
+
+/// The same while no photo is open. Chats draw scaled copies, which load again
+/// quickly, so a smaller budget saves memory at little cost.
+pub(crate) const CHAT_BUDGET: usize = 16 * 1024 * 1024;
 
 /// What an image counts against [`BUDGET`] until its decoder reports its size
 /// ([`sized`]): one still loading, or one decoded by egui_extras' own loaders
@@ -223,17 +228,22 @@ pub fn forget(ctx: &egui::Context, uri: &str) {
 }
 
 /// Forgets the images that have not been drawn for the longest, until the
-/// rest fit in the budget (48 MiB of decoded pixels).
+/// rest fit in [`BUDGET`].
 ///
 /// Images the current frame drew are never forgotten, so a frame that shows
 /// more than the budget holds does not reload them on the next one.
 pub fn sweep(ctx: &egui::Context) {
+    sweep_to(ctx, BUDGET);
+}
+
+/// [`sweep`] down to `budget` bytes.
+pub fn sweep_to(ctx: &egui::Context, budget: usize) {
     let frame = ctx.cumulative_frame_nr();
     let stale: Vec<String> = {
         let registry = registry(ctx);
         let mut entries = registry.0.lock().unwrap_or_else(|p| p.into_inner());
         let mut held: usize = entries.values().map(Entry::cost).sum();
-        if held <= BUDGET {
+        if held <= budget {
             return;
         }
         let mut idle: Vec<(u64, String, usize)> = entries
@@ -244,7 +254,7 @@ pub fn sweep(ctx: &egui::Context) {
         idle.sort_unstable();
         let mut stale = Vec::new();
         for (_, uri, cost) in idle {
-            if held <= BUDGET {
+            if held <= budget {
                 break;
             }
             held -= cost;
@@ -409,6 +419,25 @@ mod tests {
         // because egui has no other way to resolve a `bytes://` image.
         include(&ctx, &uri(0), b"image bytes");
         assert!(registered(&ctx, &uri(0)));
+    }
+
+    /// With no photo open less is kept, but never less than what is on screen.
+    #[test]
+    fn a_smaller_budget_keeps_less_and_all_that_is_shown() {
+        let ctx = context();
+        for index in 0..UNSIZED_RESIDENT {
+            include(&ctx, &uri(index), b"image bytes");
+        }
+        sweep_to(&ctx, CHAT_BUDGET);
+        let kept = || {
+            (0..UNSIZED_RESIDENT)
+                .filter(|index| registered(&ctx, &uri(*index)))
+                .count()
+        };
+        assert_eq!(kept(), UNSIZED_RESIDENT, "all are on screen");
+        frame(&ctx);
+        sweep_to(&ctx, CHAT_BUDGET);
+        assert_eq!(kept(), CHAT_BUDGET / UNSIZED);
     }
 
     /// Images are weighed by their pixels: three times as many small ones
