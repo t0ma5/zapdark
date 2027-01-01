@@ -13010,8 +13010,18 @@ mod tests {
 
     #[test]
     fn incoming_proxy_confirmation_fits_the_minimum_window_at_150_percent() {
+        for traffic_lights in [false, true] {
+            proxy_confirmation_fits(traffic_lights);
+        }
+    }
+
+    /// The traffic lights' strip on a Mac leaves the prompt less room.
+    fn proxy_confirmation_fits(traffic_lights: bool) {
         let mut app = app();
         let ctx = egui::Context::default();
+        if traffic_lights {
+            crate::theme::preview_macos(&ctx);
+        }
         app.attach(&ctx);
         app.locale = crate::i18n::Locale::English;
         app.settings.zoom = 1.5;

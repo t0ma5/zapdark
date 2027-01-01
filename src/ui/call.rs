@@ -23,6 +23,10 @@ use crate::ui::widgets;
 const SURFACE: &str = "zapfast-call-surface";
 /// Padding between the window edge and everything the surface draws.
 const PADDING: f32 = 24.0;
+/// The margin the question about the proxy keeps in a short window.
+const SHORT_PADDING: f32 = 8.0;
+/// Below this height, the room inside the padding is too short for it.
+const SHORT: f32 = 180.0;
 /// The round controls along the bottom.
 const CONTROL: f32 = 56.0;
 /// The gap between them.
@@ -979,6 +983,17 @@ fn confirm_answer_without_proxy(
     area: Rect,
 ) {
     let locale = app.locale;
+    let mut area = area;
+    if area.height() < SHORT {
+        // The answers matter more than the margin. Above, only the traffic
+        // lights' own strip is clear: drawn caption buttons stand in it.
+        let spare = PADDING - SHORT_PADDING;
+        area = area.expand2(vec2(spare, 0.0));
+        area.max.y += spare;
+        if theme::macos_chrome(ui.ctx()) {
+            area.min.y -= spare;
+        }
+    }
     let width = area.width().min(380.0);
     let content = Rect::from_center_size(area.center(), vec2(width, area.height()));
     ui.scope_builder(egui::UiBuilder::new().max_rect(content), |ui| {
