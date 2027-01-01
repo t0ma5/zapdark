@@ -6372,10 +6372,10 @@ fn bubbleless(palette: &Palette, message: &Message) -> bool {
 }
 
 /// Whether `message` keeps a thin border: a card with parts to press, such as
-/// a file, a poll or a link's preview. Plain words, photos and sounds have none.
+/// a file or a poll. Words, links with their previews, photos and sounds have
+/// none.
 fn is_card(message: &Message) -> bool {
     match &message.content {
-        Content::Text { preview, .. } => preview.is_some(),
         Content::Document { .. }
         | Content::Poll { .. }
         | Content::Interactive { .. }
@@ -8154,7 +8154,14 @@ fn reactions(ui: &mut egui::Ui, view: &View<'_>, message: &Message, actions: &mu
             .join(" "),
         message.reactions.len()
     );
-    let line = widgets::line(ui, &label, theme::regular(13.0), palette.text, 200.0, 1);
+    // No box, as the messages have none: with a reaction of ours among them the
+    // count is bold and bright, otherwise quiet.
+    let (font, ink) = if mine {
+        (theme::semibold(13.0), palette.text)
+    } else {
+        (theme::regular(13.0), palette.secondary)
+    };
+    let line = widgets::line(ui, &label, font, ink, 200.0, 1);
     let (_, rect) = ui.allocate_space(line.size() + vec2(12.0, 6.0));
     ui.ctx()
         .data_mut(|data| data.insert_temp(reactions_rect_id(&message.chat, &message.id), rect));
@@ -8164,19 +8171,26 @@ fn reactions(ui: &mut egui::Ui, view: &View<'_>, message: &Message, actions: &mu
         Sense::click(),
     );
     if ui.is_rect_visible(rect) {
-        let mut shadow = palette.bubble_shadow();
-        shadow.color = shadow.color.gamma_multiply(0.6);
-        ui.painter()
-            .add(shadow.as_shape(rect, CornerRadius::from(rect.height() / 2.0)));
+        let messages = palette.bubbles == theme::BubbleStyle::Messages;
+        if messages {
+            let mut shadow = palette.bubble_shadow();
+            shadow.color = shadow.color.gamma_multiply(0.6);
+            ui.painter()
+                .add(shadow.as_shape(rect, CornerRadius::from(rect.height() / 2.0)));
+        }
+        // In the chat's own colour: seen only over an album's picture, where
+        // it keeps the count readable.
         ui.painter()
             .rect_filled(rect, rect.height() / 2.0, palette.overlay);
-        ui.painter().rect_stroke(
-            rect,
-            rect.height() / 2.0,
-            Stroke::new(1.0, if mine { palette.accent } else { palette.chat }),
-            egui::StrokeKind::Inside,
-        );
-        line.paint(ui, rect.center() - line.size() / 2.0, palette.text);
+        if messages {
+            ui.painter().rect_stroke(
+                rect,
+                rect.height() / 2.0,
+                Stroke::new(1.0, if mine { palette.accent } else { palette.chat }),
+                egui::StrokeKind::Inside,
+            );
+        }
+        line.paint(ui, rect.center() - line.size() / 2.0, ink);
     }
     let name = |reaction: &crate::model::Reaction| {
         if reaction.from_me {
