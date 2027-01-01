@@ -8,8 +8,6 @@ seo:
 alternates:
   - lang: en
     url: /whatsapp-on-linux/
-  - lang: pt-BR
-    url: /pt-br/
 ---
 
 WhatsApp makes apps for phones, Windows and macOS, and none for Linux. On a
