@@ -23,11 +23,30 @@ leaves out what a small app doesn't need.
 ## What is different from ZapFast
 
 - One dark look with thin lines and square corners. A light one is in the settings.
+- Messages have no bubbles. Your own have a thin line beside them.
+- Of several messages one person sends in the same minute, only the last shows the time. Point at another to see its own.
+- Notifications can say who wrote without showing the message.
+- A double-click anywhere beside a message replies to it, also in the space between two messages.
+- Links you paste or send lose their tracking (`utm_source`, `fbclid` and the like), and AMP links become the real page. Nothing is
+  looked up online.
+- Long links are shown short, as `example.com/news/…/article-name`. A click or a copy uses the whole address.
 - While a photo is open, the X in the corner closes the photo, not the app.
+- It keeps fewer pictures in memory: 16 MB of them instead of 48, except while a photo is open.
 - English and Spanish only.
 - It never updates itself. "Check for updates" asks GitHub when you click it, and the download page opens in your browser.
 - Emoji come from your system. Windows has no country flags, so they show as letters or not at all.
 - Its own name, folders and settings. ZapDark and ZapFast can be on the same computer, and neither touches the other's chats.
+
+### Fixes ZapFast doesn't have yet
+
+They were proposed to ZapFast by the people named here, and ZapDark has them already:
+
+- A message that was edited is forwarded and quoted with its new text
+  ([#1798](https://github.com/crmne/zapfast/pull/1798), bhavaygrg).
+- Chats no longer stay empty until the app is restarted ([#1806](https://github.com/crmne/zapfast/pull/1806), parixiit).
+- Corrected Spanish texts ([#1862](https://github.com/crmne/zapfast/pull/1862), JeanCaicedo).
+
+Everything ZapFast itself changed until 30 December 2026 is in as well.
 
 ![A photo open in ZapDark, with the X that closes it in the corner](docs/pictures/photo.png)
 
