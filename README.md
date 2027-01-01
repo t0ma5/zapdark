@@ -30,6 +30,8 @@ leaves out what a small app doesn't need.
 - Links you paste or send lose their tracking (`utm_source`, `fbclid` and the like), and AMP links become the real page. Nothing is
   looked up online.
 - Long links are shown short, as `example.com/news/…/article-name`. A click or a copy uses the whole address.
+- On Windows, closing the window quits the app. Files download only when you click them. Both can be changed in the settings.
+- No GIF search, which would send every search to another company. GIFs people send you play as before.
 - While a photo is open, the X in the corner closes the photo, not the app.
 - It keeps fewer pictures in memory: 16 MB of them instead of 48, except while a photo is open.
 - English and Spanish only.
@@ -45,6 +47,15 @@ They were proposed to ZapFast by the people named here, and ZapDark has them alr
   ([#1798](https://github.com/crmne/zapfast/pull/1798), bhavaygrg).
 - Chats no longer stay empty until the app is restarted ([#1806](https://github.com/crmne/zapfast/pull/1806), parixiit).
 - Corrected Spanish texts ([#1862](https://github.com/crmne/zapfast/pull/1862), JeanCaicedo).
+- A call answered or declined on the phone while the app was closed no longer shows as missed
+  ([#1860](https://github.com/crmne/zapfast/pull/1860), z27mohammed).
+- Copying one emoji copies that one, not another from the same chat
+  ([#1874](https://github.com/crmne/zapfast/pull/1874), JeanCaicedo).
+- The mouse wheel moves a long draft in small steps ([#1873](https://github.com/crmne/zapfast/pull/1873), DigitGram).
+- Wide screenshots you paste look sharper before you send them
+  ([#1867](https://github.com/crmne/zapfast/pull/1867), jay-tau).
+- In the chat with yourself, only "Delete for me" is offered
+  ([#1856](https://github.com/crmne/zapfast/pull/1856), bhavaygrg).
 
 Everything ZapFast itself changed until 30 December 2026 is in as well.
 
@@ -69,8 +80,6 @@ ZapDark is made for **Windows on ARM** and for **Macs with Apple silicon** (M1 o
 Then, on your phone, open WhatsApp, go to **Settings**, **Linked devices**, **Link a device**, and scan the code.
 
 To update, put the new app in the place of the old one. Your chats and settings stay.
-
-GIF search needs a free [GIPHY](https://developers.giphy.com/) key, which you can enter in the settings.
 
 ## Good to know
 
