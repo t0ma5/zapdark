@@ -18491,8 +18491,10 @@ mod tests {
             if success {
                 assert_eq!(app.open_chat.as_deref(), Some("15550000001@s.whatsapp.net"));
             } else {
-                assert!(app.toasts.iter().any(|toast| toast.message
-                    == "No se pudo comprobar el número. Inténtalo de nuevo."));
+                assert!(
+                    app.toasts.iter().any(|toast| toast.message
+                        == "No se pudo comprobar el número. Inténtalo de nuevo.")
+                );
             }
         }
     }

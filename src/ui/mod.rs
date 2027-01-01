@@ -1032,7 +1032,7 @@ pub(crate) fn caption_middle(ctx: &egui::Context) -> Option<f32> {
 /// The caption buttons ZapFast draws, over the window's top corners and
 /// above everything else in it, and the resizable edges, while the custom
 /// title bar is on (Windows and Linux).
-fn window_chrome(app: &App, ui: &mut egui::Ui) {
+fn window_chrome(app: &mut App, ui: &mut egui::Ui) {
     if !fastframe_titlebar::enabled() {
         return;
     }
@@ -1073,7 +1073,89 @@ fn window_chrome(app: &App, ui: &mut egui::Ui) {
             egui::Id::unique(area),
         ));
     }
+    // In full screen there are no window buttons, and the viewer draws its X.
+    if theme::caption_footprint(ui.ctx()).height > 0.0 {
+        photo_corner(app, ui.ctx(), layout);
+    }
     fastframe_titlebar::resize(ui);
+}
+
+/// The space between two caption buttons: GNOME's stand apart.
+const CAPTION_SPACING: f32 = if cfg!(target_os = "linux") { 8.0 } else { 0.0 };
+/// How long the corner still belongs to a photo that was just closed, so the
+/// second click of a double click does not close the window.
+const PHOTO_CORNER_GRACE: f64 = 0.6;
+
+/// While a photo or video fills the window, the X in the window's corner
+/// closes it, not the window: in that corner people expect the X of what they
+/// are looking at. It is drawn over the window's own X and takes its clicks.
+/// The window still closes with the system's shortcut or from the taskbar.
+fn photo_corner(app: &mut App, ctx: &egui::Context, layout: &fastframe_titlebar::Layout) {
+    let id = egui::Id::unique("photo-corner");
+    let now = ctx.input(|input| input.time);
+    let open = app.image_preview.is_some() && !app.app_lock.is_locked();
+    if open {
+        ctx.data_mut(|data| data.insert_temp(id, now));
+    } else {
+        let left = ctx
+            .data(|data| data.get_temp::<f64>(id))
+            .map_or(0.0, |seen| seen + PHOTO_CORNER_GRACE - now);
+        if left <= 0.0 {
+            return;
+        }
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+    }
+    let Some(corner) = close_button_rect(ctx, layout) else {
+        return;
+    };
+    let palette = app.palette;
+    let label = crate::i18n::gettext(app.locale, "Close preview (Esc)");
+    let area = egui::Area::new(id)
+        .order(egui::Order::Foreground)
+        .fixed_pos(corner.min)
+        .constrain(false)
+        .show(ctx, |ui| {
+            // Not a Tab stop, as the window's buttons are not: Escape closes.
+            let (rect, response) = ui.allocate_exact_size(corner.size(), egui::Sense::CLICK);
+            let fill = if response.hovered() && open {
+                palette.surface_hover
+            } else if open {
+                palette.overlay
+            } else {
+                palette.window
+            };
+            ui.painter().rect_filled(rect, 0.0, fill);
+            theme::paint_icon(ui, Icon::X, rect, 16.0, palette.text);
+            response.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Button, open, label.as_ref())
+            });
+            response
+        });
+    ctx.move_to_top(area.response.layer_id);
+    if open && area.inner.on_hover_text(label.as_ref()).clicked() {
+        app.actions.push(Action::CloseImagePreview);
+    }
+}
+
+/// Where the caption buttons' X was drawn, by its place among them.
+fn close_button_rect(
+    ctx: &egui::Context,
+    layout: &fastframe_titlebar::Layout,
+) -> Option<egui::Rect> {
+    CAPTION_AREAS
+        .into_iter()
+        .zip([&layout.left, &layout.right])
+        .find_map(|(area, buttons)| {
+            let index = buttons
+                .iter()
+                .position(|button| *button == fastframe_titlebar::Button::Close)?;
+            let rect = ctx.memory(|memory| memory.area_rect(egui::Id::unique(area)))?;
+            let step = (rect.width() + CAPTION_SPACING) / buttons.len() as f32;
+            Some(egui::Rect::from_min_size(
+                rect.min + vec2(step * index as f32, 0.0),
+                vec2(step - CAPTION_SPACING, rect.height()),
+            ))
+        })
 }
 
 #[cfg(test)]
@@ -1109,6 +1191,77 @@ mod idle_tests {
         }
         assert_eq!(controls.center().y, 28.0);
         assert!(controls.right() <= window.right() - footprint.right);
+    }
+
+    /// The corner's X closes an open photo, and neither that click nor a
+    /// second one right after it reaches the window's own X beneath.
+    #[test]
+    fn the_corner_x_closes_an_open_photo_and_not_the_window() {
+        let root = tempfile::tempdir().unwrap();
+        let mut app = App::headless(
+            crate::paths::AppDirs::under(root.path()),
+            crate::settings::Settings::default(),
+        )
+        .0;
+        app.image_preview = Some(crate::image_preview::PreviewState::new(
+            Some("x.png".into()),
+            "chat".into(),
+            "message".into(),
+        ));
+        let ctx = egui::Context::default();
+        app.attach(&ctx);
+        let layout = fastframe_titlebar::Layout::standard();
+        let step = 40.0 + CAPTION_SPACING;
+        // The last of three buttons, 40 points wide each.
+        let close = egui::pos2(700.0 + 2.0 * step + 20.0, 20.0);
+        let mut frame = |app: &mut App, time: f64, events: Vec<egui::Event>| -> bool {
+            let mut window_closed = false;
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(900.0, 640.0),
+                )),
+                time: Some(time),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                let buttons = egui::Area::new(egui::Id::unique(CAPTION_AREAS[1]))
+                    .order(egui::Order::Foreground)
+                    .fixed_pos(egui::pos2(700.0, 0.0))
+                    .show(ui.ctx(), |ui| {
+                        let size = vec2(3.0 * step - CAPTION_SPACING, 40.0);
+                        ui.allocate_exact_size(size, egui::Sense::CLICK).1
+                    });
+                ui.ctx().move_to_top(buttons.response.layer_id);
+                window_closed = buttons.inner.clicked();
+                photo_corner(app, ui.ctx(), &layout);
+            });
+            output.textures_delta.clear();
+            window_closed
+        };
+        let button = |pressed| egui::Event::PointerButton {
+            pos: close,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let mut click = |app: &mut App, time: f64| -> bool {
+            frame(app, time, vec![egui::Event::PointerMoved(close)]);
+            frame(app, time + 0.02, Vec::new());
+            let pressed = frame(app, time + 0.04, vec![button(true)]);
+            frame(app, time + 0.06, vec![button(false)]) || pressed
+        };
+        assert!(!click(&mut app, 0.0), "the window's X is covered");
+        assert!(matches!(
+            app.actions.as_slice(),
+            [Action::CloseImagePreview]
+        ));
+        app.actions.clear();
+        app.image_preview = None;
+        assert!(!click(&mut app, 0.1), "a double click spares the window");
+        assert!(app.actions.is_empty());
+        assert!(click(&mut app, 5.0), "later it is the window's X again");
     }
 
     #[test]

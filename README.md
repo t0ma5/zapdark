@@ -23,13 +23,13 @@ leaves out what a small app doesn't need.
 ## What is different from ZapFast
 
 - One dark look with thin lines and square corners. A light one is in the settings.
-- A photo closes with the arrow in the corner opposite the window's own X, so you don't close the app by mistake.
+- While a photo is open, the X in the corner closes the photo, not the app.
 - English and Spanish only.
 - It never updates itself. "Check for updates" asks GitHub when you click it, and the download page opens in your browser.
 - Emoji come from your system. Windows has no country flags, so they show as letters or not at all.
 - Its own name, folders and settings. ZapDark and ZapFast can be on the same computer, and neither touches the other's chats.
 
-![A photo open in ZapDark, with the arrow that closes it at the top left](docs/pictures/photo.png)
+![A photo open in ZapDark, with the X that closes it in the corner](docs/pictures/photo.png)
 
 ## Get it
 

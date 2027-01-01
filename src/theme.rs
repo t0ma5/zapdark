@@ -1289,11 +1289,7 @@ pub(crate) fn pill_button_with_size(
     } else {
         fastframe_ui::ButtonRole::Normal
     };
-    let response = ui.add(
-        fastframe_ui::Button::new(caps(label))
-            .role(role)
-            .size(size),
-    );
+    let response = ui.add(fastframe_ui::Button::new(caps(label)).role(role).size(size));
     // Screen readers get the words as they were written, not the capitals.
     let enabled = ui.is_enabled();
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));

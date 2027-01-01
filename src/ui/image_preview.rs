@@ -146,33 +146,37 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 min_x..=max_x,
                 egui::Rangef::new(middle, middle).expand(header_rect.height() / 2.0),
             );
-            // Closing the photo sits in the corner opposite the window's own
-            // buttons, as an arrow back to the chat: an X beside the window's
-            // X closed the app by mistake.
-            let close_left = close_on_the_left(
-                room.left > 0.0 || theme::macos_chrome(ui.ctx()),
-                room.right > 0.0,
-                app.locale.rtl(),
-            );
-            let (close_rect, inset) = split_close(inset, close_left);
-            let mut corner = ui.new_child(
-                UiBuilder::new()
-                    .max_rect(close_rect)
-                    .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
-            );
-            corner.set_clip_rect(header_rect);
-            if theme::icon_button(
-                &mut corner,
-                super::mirror::icon(Icon::ArrowLeft, !close_left),
-                CLOSE_ICON,
-                palette.text,
-                palette.text,
-                crate::i18n::gettext(app.locale, "Close preview (Esc)").as_ref(),
-            )
-            .clicked()
-            {
-                actions.push(Action::CloseImagePreview);
-            }
+            // One X closes the photo. Where ZapDark draws the window's buttons
+            // it is the one in the window's corner, which closes the photo
+            // instead of the window meanwhile (`photo_corner`); two would be
+            // mistaken for each other.
+            let window_buttons = !theme::macos_chrome(ui.ctx())
+                && theme::caption_footprint(ui.ctx()).height > 0.0;
+            let inset = if window_buttons {
+                inset
+            } else {
+                let left = app.locale.rtl() && !theme::macos_chrome(ui.ctx());
+                let (close_rect, inset) = split_close(inset, left);
+                let mut corner = ui.new_child(
+                    UiBuilder::new()
+                        .max_rect(close_rect)
+                        .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
+                );
+                corner.set_clip_rect(header_rect);
+                if theme::icon_button(
+                    &mut corner,
+                    Icon::X,
+                    CLOSE_ICON,
+                    palette.text,
+                    palette.text,
+                    crate::i18n::gettext(app.locale, "Close preview (Esc)").as_ref(),
+                )
+                .clicked()
+                {
+                    actions.push(Action::CloseImagePreview);
+                }
+                inset
+            };
             let mut head = ui.new_child(
                 UiBuilder::new()
                     .max_rect(inset)
@@ -262,21 +266,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     app.actions.extend(actions);
 }
 
-/// The size of the arrow that closes the viewer, and the width kept for it
+/// The size of the X that closes the viewer, and the width kept for it
 /// with the gap after it.
 const CLOSE_ICON: f32 = 22.0;
 const CLOSE_ROOM: f32 = CLOSE_ICON + theme::ICON_BUTTON_PAD + 10.0;
-
-/// Whether the viewer's close button goes to the left end of its header:
-/// away from the window's own buttons, and where the reading starts when
-/// there are none in the window.
-fn close_on_the_left(window_left: bool, window_right: bool, rtl: bool) -> bool {
-    match (window_left, window_right) {
-        (true, false) => false,
-        (false, true) => true,
-        _ => !rtl,
-    }
-}
 
 /// Cuts the close button's room off one end of the header.
 fn split_close(header: Rect, left: bool) -> (Rect, Rect) {
@@ -3697,14 +3690,8 @@ mod tests {
     }
 
     #[test]
-    fn closing_a_photo_is_never_beside_closing_the_window() {
+    fn the_close_button_takes_its_room_from_one_end_of_the_header() {
         let header = Rect::from_min_size(pos2(0.0, 0.0), vec2(900.0, 56.0));
-        for rtl in [false, true] {
-            // Windows' buttons are at the right, macOS's and GNOME's may be at the left.
-            assert!(close_on_the_left(false, true, rtl));
-            assert!(!close_on_the_left(true, false, rtl));
-            assert_eq!(close_on_the_left(false, false, rtl), !rtl);
-        }
         let (close, rest) = split_close(header, true);
         assert_eq!(close.left(), header.left());
         assert_eq!(close.right(), rest.left());

@@ -13525,10 +13525,7 @@ mod tests {
             );
             if page == "forward-review" {
                 assert!(labels.iter().any(|label| label == "Atrás"), "{labels:?}");
-                assert!(
-                    labels.iter().any(|label| label == "Reenviar"),
-                    "{labels:?}"
-                );
+                assert!(labels.iter().any(|label| label == "Reenviar"), "{labels:?}");
             }
         }
     }
