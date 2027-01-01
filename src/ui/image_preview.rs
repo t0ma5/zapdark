@@ -150,8 +150,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             // it is the one in the window's corner, which closes the photo
             // instead of the window meanwhile (`photo_corner`); two would be
             // mistaken for each other.
-            let window_buttons = !theme::macos_chrome(ui.ctx())
-                && theme::caption_footprint(ui.ctx()).height > 0.0;
+            let window_buttons =
+                !theme::macos_chrome(ui.ctx()) && theme::caption_footprint(ui.ctx()).height > 0.0;
             let inset = if window_buttons {
                 inset
             } else {
