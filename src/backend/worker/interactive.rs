@@ -848,8 +848,8 @@ mod tests {
         buttons.buttons.clear();
         buttons.footer_text = None;
         buttons.content_text = None;
-        let summary = |raw: &wa::Message| classify(raw).unwrap().summary_in(Locale::German);
-        assert_eq!(summary(&raw), "Dokument: Invoice_.pdf");
+        let summary = |raw: &wa::Message| classify(raw).unwrap().summary_in(Locale::Spanish);
+        assert_eq!(summary(&raw), "Documento: Invoice_.pdf");
         raw.buttons_message.as_option_mut().unwrap().content_text =
             Some("Document: Invoice_.pdf".into());
         assert_eq!(summary(&raw), "Document: Invoice_.pdf");

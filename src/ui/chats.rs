@@ -3144,7 +3144,7 @@ mod tests {
     #[test]
     fn the_lists_title_is_translated() {
         let (_directory, mut app, _ids, _ctx) = rail_app(1);
-        app.locale = crate::i18n::Locale::Dutch;
+        app.locale = crate::i18n::Locale::Spanish;
         let calls = crate::i18n::gettext(app.locale, "Calls");
         assert_ne!(calls, "Calls", "the catalog translates the name");
         assert_eq!(tab_title(&app, &Page::Calls), calls);
@@ -3231,7 +3231,7 @@ mod tests {
     /// and plural form, and a chat marked unread by hand hears no count.
     #[test]
     fn the_unread_state_is_announced_in_the_readers_language() {
-        let locale = crate::i18n::Locale::Dutch;
+        let locale = crate::i18n::Locale::Spanish;
         let mut chat = Chat::new("4917000000001@s.whatsapp.net".to_owned(), "Ada".to_owned());
         chat.unread = 3;
         let count = crate::i18n::ngettext(locale, "{} unread message", "{} unread messages", 3)
@@ -3787,6 +3787,8 @@ mod tests {
             .collect();
         let ctx = egui::Context::default();
         app.attach(&ctx);
+        // The line under the chosen word is no scroll bar.
+        let chosen = app.palette.accent;
         // Narrow enough that both rows scroll.
         let mut frame = |events| {
             let mut output = ctx.run_ui(
@@ -3811,14 +3813,17 @@ mod tests {
 
         /// Collects every visible thin rectangle in `shape` into `bars`. A
         /// scroll bar is a thin rectangle; chips are taller.
-        fn thin_rects(shape: &egui::Shape, bars: &mut Vec<Rect>) {
+        fn thin_rects(shape: &egui::Shape, chosen: egui::Color32, bars: &mut Vec<Rect>) {
             match shape {
                 egui::Shape::Vec(shapes) => {
-                    shapes.iter().for_each(|shape| thin_rects(shape, bars));
+                    shapes
+                        .iter()
+                        .for_each(|shape| thin_rects(shape, chosen, bars));
                 }
                 egui::Shape::Rect(rect)
                     if rect.rect.height() < 12.0
                         && rect.rect.width() > 12.0
+                        && rect.fill != chosen
                         && rect.fill.a() > 0 =>
                 {
                     bars.push(rect.rect);
@@ -3829,7 +3834,7 @@ mod tests {
         let bars = |shapes: &[egui::epaint::ClippedShape]| {
             let mut bars = Vec::new();
             for clipped in shapes {
-                thin_rects(&clipped.shape, &mut bars);
+                thin_rects(&clipped.shape, chosen, &mut bars);
             }
             bars
         };

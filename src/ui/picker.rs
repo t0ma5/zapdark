@@ -1045,8 +1045,8 @@ mod emoji_tests {
             assert!(named(label), "{label:?} is not a gettext literal");
         }
         assert_eq!(
-            section_name(crate::i18n::Locale::Turkish, "Recent"),
-            "Son kullanılanlar"
+            section_name(crate::i18n::Locale::Spanish, "Recent"),
+            "Recientes"
         );
         assert_eq!(
             section_name(crate::i18n::Locale::default(), "Flags"),

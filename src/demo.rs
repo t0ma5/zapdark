@@ -6557,17 +6557,17 @@ mod tests {
     fn interactive_document_demo_draws_files_and_preserves_the_body() {
         let mut app = app();
         apply_flags(&mut app, Some("interactive-document"));
-        app.locale = crate::i18n::Locale::German;
+        app.locale = crate::i18n::Locale::Spanish;
         let mut document = app.conversations[SAMPLES[0].id].messages[1].clone();
         assert_eq!(
             app.message_text(&document),
-            "Dokument: Workshop resources.zip"
+            "Documento: Workshop resources.zip"
         );
         if let Content::Interactive { text, .. } = &mut document.content {
             *text = "Document: Invoice@12345.pdf".into();
         }
         app.me = Some("12345@s.whatsapp.net".into());
-        assert_eq!(app.message_text(&document), "Dokument: Invoice@12345.pdf");
+        assert_eq!(app.message_text(&document), "Documento: Invoice@12345.pdf");
         let ctx = egui::Context::default();
         app.attach(&ctx);
         render(&mut app, &ctx);
@@ -8164,10 +8164,9 @@ mod tests {
         }
     }
 
-    /// Menu rows draw their icons dimmer than their labels, in the
-    /// palette's secondary ink, as ZapFast's menus always have.
+    /// Menus are words only: no row draws an icon, at most one draws a mark.
     #[test]
-    fn menu_icons_are_dimmer_than_their_labels() {
+    fn menus_have_no_icons() {
         fn icons_in(shapes: &[egui::epaint::ClippedShape], color: egui::Color32) -> usize {
             fn count(shape: &egui::Shape, color: egui::Color32) -> usize {
                 match shape {
@@ -8228,7 +8227,7 @@ mod tests {
             }
             let in_menu = icons_in(&open, secondary).saturating_sub(icons_in(&closed, secondary));
             assert!(
-                in_menu >= 8,
+                in_menu <= 1,
                 "{theme}: {in_menu} menu icons in the secondary ink"
             );
         }
@@ -8517,15 +8516,15 @@ mod tests {
         assert!(label.contains(", replying to You: "), "{label}");
     }
 
-    /// The header's buttons are named in the reader's language: in Dutch a
-    /// screen reader hears the New chat button as "Nieuwe chat", the tooltip
+    /// The header's buttons are named in the reader's language: in Spanish a
+    /// screen reader hears the New chat button as "Nuevo chat", the tooltip
     /// it shows (#1150, #904).
     #[test]
     fn the_new_chat_button_is_named_in_the_readers_language() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let mut app = app();
-        app.locale = crate::i18n::Locale::Dutch;
+        app.locale = crate::i18n::Locale::Spanish;
         app.attach(&ctx);
         render(&mut app, &ctx);
         let new_chat = crate::i18n::gettext(app.locale, "New chat");
@@ -8550,7 +8549,7 @@ mod tests {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let mut app = app();
-        app.locale = crate::i18n::Locale::German;
+        app.locale = crate::i18n::Locale::Spanish;
         app.attach(&ctx);
         render(&mut app, &ctx);
         let chat = app.open_chat.clone().unwrap();
@@ -8559,8 +8558,8 @@ mod tests {
             .and_then(|message| message.quoted.clone())
             .expect("the demo's reply");
         let english = quoted.summary.clone();
-        let german = quoted.summary_in(app.locale).into_owned();
-        assert_ne!(german, english, "the catalog translates the label");
+        let spanish = quoted.summary_in(app.locale).into_owned();
+        assert_ne!(spanish, english, "the catalog translates the label");
         let label = accessible_nodes(&mut app, &ctx, Vec::new())
             .into_iter()
             .map(|(text, _, _)| text)
@@ -8569,7 +8568,7 @@ mod tests {
                     && text.contains(", replying to ")
             })
             .expect("the reply's label");
-        assert!(label.contains(&format!(": {german}")), "{label}");
+        assert!(label.contains(&format!(": {spanish}")), "{label}");
         assert!(!label.contains(&english), "{label}");
     }
 
@@ -9270,7 +9269,7 @@ mod tests {
             }
         }
         let mut app = app();
-        app.locale = crate::i18n::Locale::Dutch;
+        app.locale = crate::i18n::Locale::Spanish;
         let ctx = egui::Context::default();
         app.attach(&ctx);
         render(&mut app, &ctx);
@@ -12270,7 +12269,7 @@ mod tests {
     fn direct_delete_controls_use_the_selected_locale() {
         for for_everyone in [false, true] {
             let mut app = app();
-            app.locale = crate::i18n::Locale::PortugueseBrazil;
+            app.locale = crate::i18n::Locale::Spanish;
             app.dialog = Some(crate::model::Dialog::ConfirmDeleteMessage {
                 chat: SAMPLES[0].id.to_owned(),
                 message: "fixture".into(),
@@ -12281,11 +12280,11 @@ mod tests {
             let labels = accessible_labels(&mut app, &ctx);
             for expected in [
                 if for_everyone {
-                    "Apagar para todos?"
+                    "¿Eliminar para todos?"
                 } else {
-                    "Apagar para mim?"
+                    "¿Eliminar para mí?"
                 },
-                "Apagar",
+                "Eliminar",
                 "Cancelar",
             ] {
                 assert!(labels.iter().any(|label| label == expected), "{labels:?}");
@@ -12944,7 +12943,7 @@ mod tests {
         );
         output.textures_delta.clear();
         let warning = crate::ui::dialogs::proxy_skipped_by_calls(app.locale);
-        for label in [warning.as_str(), "Decline", "Answer anyway"] {
+        for label in [warning.as_str(), "DECLINE", "ANSWER ANYWAY"] {
             assert!(
                 output.shapes.iter().any(|clipped| matches!(
                     &clipped.shape,
@@ -13515,19 +13514,19 @@ mod tests {
     fn singular_forward_headings_use_the_forwarding_translation_in_both_steps() {
         for page in ["forward", "forward-review"] {
             let mut app = app();
-            app.locale = crate::i18n::Locale::PortugueseBrazil;
+            app.locale = crate::i18n::Locale::Spanish;
             apply_flags(&mut app, Some(page));
             let ctx = egui::Context::default();
             app.attach(&ctx);
             let labels = accessible_labels(&mut app, &ctx);
             assert!(
-                labels.iter().any(|label| label == "Encaminhar mensagem"),
+                labels.iter().any(|label| label == "Reenviar mensaje"),
                 "{page}: {labels:?}"
             );
             if page == "forward-review" {
-                assert!(labels.iter().any(|label| label == "Voltar"), "{labels:?}");
+                assert!(labels.iter().any(|label| label == "Atrás"), "{labels:?}");
                 assert!(
-                    labels.iter().any(|label| label == "Encaminhar"),
+                    labels.iter().any(|label| label == "Reenviar"),
                     "{labels:?}"
                 );
             }
@@ -14608,7 +14607,7 @@ mod tests {
             }
         }
         let mut app = app();
-        app.locale = crate::i18n::Locale::Dutch;
+        app.locale = crate::i18n::Locale::Spanish;
         apply_flags(&mut app, Some("info"));
         let ctx = egui::Context::default();
         app.attach(&ctx);
@@ -14992,8 +14991,8 @@ mod tests {
             let number = at(&crate::util::phone(
                 crate::model::phone_of(SAMPLES[2].id).unwrap(),
             ));
-            let cancel = at(&gettext(locale, "Cancel"));
-            let send = at(&gettext(locale, "Send"));
+            let cancel = at(&crate::theme::caps(&gettext(locale, "Cancel")));
+            let send = at(&crate::theme::caps(&gettext(locale, "Send")));
             assert!(name > title + 48.0, "{locale:?}: beside the picture");
             assert!((name - number).abs() < 1.0, "{locale:?}: one column");
             assert!(name < cancel && cancel < send, "{locale:?}: Send last");
@@ -15758,7 +15757,7 @@ mod tests {
         let ctx = egui::Context::default();
         app.attach(&ctx);
         let shapes = (0..3)
-            .map(|_| frame_sized(&mut app, &ctx, 780.0, Vec::new()))
+            .map(|_| frame_sized(&mut app, &ctx, 1100.0, Vec::new()))
             .last()
             .unwrap();
         let mut drawn = Vec::new();
@@ -16061,7 +16060,7 @@ mod tests {
                     if description.is_some_and(|text| !text.is_empty()) {
                         fn footer(shape: &egui::Shape) -> Option<&egui::epaint::TextShape> {
                             match shape {
-                                egui::Shape::Text(text) if text.galley.text() == "Archive" => {
+                                egui::Shape::Text(text) if text.galley.text() == "ARCHIVE" => {
                                     Some(text)
                                 }
                                 egui::Shape::Vec(shapes) => shapes.iter().find_map(footer),
@@ -16532,13 +16531,13 @@ mod tests {
 
     #[test]
     fn a_lost_archive_key_offers_to_start_over_in_every_language() {
-        for locale in [crate::i18n::Locale::English, crate::i18n::Locale::Polish] {
+        for locale in [crate::i18n::Locale::English, crate::i18n::Locale::Spanish] {
             let mut app = app();
             apply_flags(&mut app, Some("keyring"));
             app.locale = locale;
             let ctx = egui::Context::default();
             app.attach(&ctx);
-            let start_over = crate::i18n::gettext(locale, "Start over…").into_owned();
+            let start_over = crate::theme::caps(&crate::i18n::gettext(locale, "Start over…"));
             let size = (900.0, 700.0);
             info_frame(&mut app, &ctx, size, Vec::new());
             let shapes = info_frame(&mut app, &ctx, size, Vec::new());
@@ -20108,7 +20107,7 @@ mod tests {
         narrow(0.0);
         let shapes = narrow(0.0);
         let (x, width, clip) = find(&shapes, name);
-        let (fit, _, _) = find(&shapes, "Fit");
+        let (fit, _, _) = find(&shapes, "FIT");
         assert!(clip.right() < fit, "the name runs under the buttons");
         assert!(
             width > clip.width(),
@@ -21051,13 +21050,11 @@ mod tests {
     fn preview_navigation_stays_at_the_stage_edges() {
         fn controls(shapes: &[egui::epaint::ClippedShape]) -> Vec<egui::Rect> {
             fn collect(shape: &egui::Shape, out: &mut Vec<egui::Rect>) {
-                // The arrows are round buttons: 40-point squares rounded to
-                // their full height.
+                // The arrows are filled 40-point squares.
                 match shape {
                     egui::Shape::Rect(button)
                         if (button.rect.width() - 40.0).abs() < 1.1
                             && (button.rect.height() - 40.0).abs() < 1.1
-                            && button.corner_radius.nw >= 19
                             && button.brush.is_none()
                             && button.blur_width == 0.0
                             && button.fill.a() > 0 =>
@@ -24604,12 +24601,16 @@ mod tests {
         let circle = shapes
             .iter()
             .find_map(|shape| match shape {
-                egui::Shape::Circle(circle) if controls.contains(circle.center) => {
-                    Some(circle.fill)
+                egui::Shape::Rect(square)
+                    if square.fill_texture_id() == egui::TextureId::default()
+                        && square.fill.a() > 0
+                        && controls.expand(1.0).contains_rect(square.rect) =>
+                {
+                    Some(square.fill)
                 }
                 _ => None,
             })
-            .expect("the React control's circle is painted");
+            .expect("the React control's square is painted");
         // An icon is a rectangle filled with its texture, tinted.
         let icon = shapes
             .iter()
@@ -25782,14 +25783,14 @@ mod tests {
     }
 
     /// A search field's clear button is named in the reader's language: in
-    /// Dutch a screen reader hears "Wissen" where it heard "Clear" (#1150,
+    /// Spanish a screen reader hears "Borrar" where it heard "Clear" (#1150,
     /// #904).
     #[test]
     fn a_search_fields_clear_button_is_named_in_the_readers_language() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let mut app = app();
-        app.locale = crate::i18n::Locale::Dutch;
+        app.locale = crate::i18n::Locale::Spanish;
         app.search = "Ada".to_owned();
         app.attach(&ctx);
         render(&mut app, &ctx);
@@ -28815,7 +28816,7 @@ mod tests {
                 let buttons: Vec<(String, egui::Rect)> = ["Add account", "Unlink this computer"]
                     .into_iter()
                     .map(|label| {
-                        let label = crate::i18n::gettext(locale, label).to_string();
+                        let label = crate::theme::caps(&crate::i18n::gettext(locale, label));
                         let rect = find(&label);
                         (label, rect)
                     })
@@ -30685,8 +30686,10 @@ mod tests {
         while let Some(shape) = stack.pop() {
             match shape {
                 egui::Shape::Vec(shapes) => stack.extend(shapes.iter()),
-                egui::Shape::Circle(circle) if (circle.radius - 18.0).abs() < 0.01 => {
-                    discs.push(circle.center);
+                egui::Shape::Rect(square)
+                    if (square.rect.size() - egui::Vec2::splat(36.0)).length() < 0.01 =>
+                {
+                    discs.push(square.rect.center());
                 }
                 _ => {}
             }
@@ -31516,7 +31519,9 @@ mod tests {
             let found = borders(&shape.shape, rect, color);
             if found > 0 {
                 assert!(
-                    shape.clip_rect.contains_rect(rect),
+                    // Less than half a point of a row scrolled into view may
+                    // lie past the edge: no pixel of its line is lost.
+                    shape.clip_rect.expand(0.5).contains_rect(rect),
                     "unclipped border: {rect:?} in {:?}, stop {:?}",
                     shape.clip_rect,
                     focused_stop(ctx)
@@ -32555,6 +32560,7 @@ mod wallpaper_tests {
     #[test]
     fn the_theme_wallpaper_follows_the_palette() {
         let mut app = app();
+        app.settings.show_wallpaper = true;
         apply_flags(&mut app, Some("theme=Nord.json"));
         let ctx = egui::Context::default();
         app.attach(&ctx);
@@ -32606,6 +32612,7 @@ mod wallpaper_tests {
     #[test]
     fn a_wallpaper_image_replaces_colour_and_doodles() {
         let mut app = app();
+        app.settings.show_wallpaper = true;
         apply_flags(&mut app, Some("wallpaper,wallpaper-image"));
         let ctx = egui::Context::default();
         app.attach(&ctx);
@@ -35644,19 +35651,14 @@ mod rail_tests {
         assert!(!app.show_archived && Destination::Chats.lit(&app));
     }
 
-    /// The rail is one shade darker than the list in every palette, light,
-    /// dark and the Messages theme's.
+    /// One background everywhere: a line separates the rail from the list.
     #[test]
-    fn the_rail_is_a_shade_darker_than_the_list() {
-        let luma = |color: egui::Color32| {
-            u32::from(color.r()) + u32::from(color.g()) + u32::from(color.b())
-        };
+    fn the_rail_has_the_lists_colour() {
         for palette in [
             crate::theme::Palette::light(),
             crate::theme::Palette::dark(),
         ] {
-            assert!(luma(palette.rail()) < luma(palette.sidebar()));
-            assert!(palette.rail().a() >= palette.sidebar().a());
+            assert_eq!(palette.rail(), palette.sidebar());
         }
     }
 

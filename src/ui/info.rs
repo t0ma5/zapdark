@@ -2939,7 +2939,7 @@ mod tests {
                 let mut output = frame(&mut app, width, Vec::new());
 
                 assert!(output.shapes.iter().any(|clipped| {
-                    matches!(&clipped.shape, egui::Shape::Text(text) if text.galley.text() == label)
+                    matches!(&clipped.shape, egui::Shape::Text(text) if text.galley.text() == crate::theme::caps(label))
                 }), "expected {label}");
                 output.textures_delta.clear();
 

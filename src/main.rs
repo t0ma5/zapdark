@@ -1249,7 +1249,7 @@ mod startup_failure_tests {
             "The directory is not writable",
             std::path::Path::new("zapdark.log"),
         );
-        assert!(text.starts_with("ZapFast could not start."));
+        assert!(text.starts_with("ZapDark could not start."));
         assert!(!text.contains("OpenGL"));
         assert!(text.contains("The directory is not writable"));
     }

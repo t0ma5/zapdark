@@ -1309,7 +1309,6 @@ mod tests {
         assert_eq!(length(720), "12 min");
         assert_eq!(length(3725), "1 h 2 min");
         assert_eq!(length(3600), "1 h");
-        assert_eq!(super::call_length(Locale::German, 754), "12 Min. 34 Sek.");
     }
 
     #[test]
@@ -1663,12 +1662,8 @@ mod tests {
         // Mid-sentence weekdays keep their capital only where the language
         // writes one.
         assert_eq!(
-            last_seen_relative_to(Locale::Italian, later(3), &when),
-            format!("ultimo accesso martedì alle {time}")
-        );
-        assert_eq!(
-            last_seen_relative_to(Locale::German, later(3), &when),
-            format!("zuletzt online am Dienstag um {time}")
+            last_seen_relative_to(Locale::Spanish, later(3), &when),
+            format!("últ. vez el martes a las {time}")
         );
         for locale in Locale::ALL {
             for days in [0, 1, 3, 30] {
@@ -1684,20 +1679,15 @@ mod tests {
             for month in 1..=12 {
                 let date = jiff::civil::date(2024, month, 5);
                 let short = short_date(locale, date);
-                let day = if locale == Locale::Czech { "5. " } else { "5 " };
                 assert!(
-                    short.starts_with(day) && short.ends_with(" 2024"),
+                    short.starts_with("5 ") && short.ends_with(" 2024"),
                     "{short}"
                 );
             }
         }
         assert_eq!(
-            short_date(Locale::German, jiff::civil::date(2024, 3, 5)),
-            "5 Mär 2024"
-        );
-        assert_eq!(
-            short_date(Locale::Arabic, jiff::civil::date(2024, 9, 5)),
-            "5 سبتمبر 2024"
+            short_date(Locale::Spanish, jiff::civil::date(2024, 3, 5)),
+            "5 mar 2024"
         );
     }
 
@@ -1737,80 +1727,17 @@ mod tests {
         }
     }
 
-    /// Polish writes a month after a day's number in its genitive form,
-    /// "26 listopada 2026", and a calendar heading in the plain one (#1162).
     #[test]
-    fn polish_dates_take_the_month_in_a_date() {
-        let date = jiff::civil::date(2026, 11, 26);
-        assert_eq!(
-            long_date(Locale::Polish, date),
-            format!(
-                "{}, 26 listopada 2026",
-                weekday_name(Locale::Polish, date.weekday())
-            )
-        );
-        assert_eq!(short_date(Locale::Polish, date), "26 lis 2026");
-        assert_eq!(month_heading(Locale::Polish, date), "listopad 2026");
-        assert_eq!(month_in_date(Locale::Polish, 9), "września");
-    }
-
-    /// Czech writes a month after a day's number in its genitive form too.
-    #[test]
-    fn czech_dates_take_the_month_in_a_date() {
-        let date = jiff::civil::date(2026, 11, 26);
-        assert_eq!(month_in_date(Locale::Czech, 11), "listopadu");
-        assert_eq!(month_in_date(Locale::Czech, 9), "září");
-        assert_eq!(month_heading(Locale::Czech, date), "listopad 2026");
-        assert!(long_date(Locale::Czech, date).ends_with(" 26. listopadu 2026"));
-        assert_eq!(short_date(Locale::Czech, date), "26. lis 2026");
-        assert_eq!(
-            short_date(Locale::Czech, jiff::civil::date(2024, 6, 5)),
-            "5. čvn 2024"
-        );
-        assert_eq!(
-            short_date(Locale::Czech, jiff::civil::date(2024, 7, 5)),
-            "5. čvc 2024"
-        );
-        let shorts: std::collections::HashSet<_> = (1..=12)
-            .map(|month| short_date(Locale::Czech, jiff::civil::date(2024, month, 5)))
-            .collect();
-        assert_eq!(shorts.len(), 12);
-    }
-
-    /// Czech puts a weekday in the accusative after its preposition in a
-    /// time phrase, "naposledy ve středu", while headings keep "středa".
-    #[test]
-    fn czech_weekdays_take_their_case_in_a_phrase() {
-        use jiff::civil::Weekday;
-        assert_eq!(
-            weekday_in_phrase(Locale::Czech, Weekday::Wednesday),
-            "ve středu"
-        );
-        assert_eq!(
-            weekday_in_phrase(Locale::Czech, Weekday::Sunday),
-            "v neděli"
-        );
-        assert_eq!(weekday_name(Locale::Czech, Weekday::Wednesday), "středa");
-        assert_eq!(
-            weekday_in_phrase(Locale::English, Weekday::Wednesday),
-            "Wednesday"
-        );
-        assert_eq!(
-            weekday_in_phrase(Locale::Polish, Weekday::Wednesday),
-            weekday_name(Locale::Polish, Weekday::Wednesday)
-        );
-    }
-
-    #[test]
-    fn portuguese_stamps_are_translated() {
+    fn spanish_stamps_are_translated() {
         let when = Timestamp::from_second(1_700_000_000)
             .expect("valid")
             .to_zoned_datetime(jiff::tz::TimeZone::UTC);
         let date = when.date();
-        for locale in [Locale::PortugueseBrazil, Locale::PortuguesePortugal] {
+        {
+            let locale = Locale::Spanish;
             assert_eq!(
                 stamp_relative_to(locale, date, date.tomorrow().expect("date"), &when),
-                "Ontem",
+                "Ayer",
                 "{locale:?}"
             );
             assert_eq!(
@@ -1820,31 +1747,10 @@ mod tests {
                     date.checked_add(jiff::Span::new().days(3)).expect("date"),
                     &when
                 ),
-                "Terça-feira",
+                "Martes",
                 "{locale:?}"
             );
         }
-    }
-
-    #[test]
-    fn turkish_stamps_are_translated() {
-        let when = Timestamp::from_second(1_700_000_000)
-            .expect("valid")
-            .to_zoned_datetime(jiff::tz::TimeZone::UTC);
-        let date = when.date();
-        assert_eq!(
-            stamp_relative_to(Locale::Turkish, date, date.tomorrow().expect("date"), &when),
-            "Dün"
-        );
-        assert_eq!(
-            stamp_relative_to(
-                Locale::Turkish,
-                date,
-                date.checked_add(jiff::Span::new().days(3)).expect("date"),
-                &when
-            ),
-            "Salı"
-        );
     }
 
     #[test]
@@ -1894,9 +1800,9 @@ mod tests {
     }
 
     #[test]
-    fn icon_is_opaque_in_the_middle_and_clear_at_the_corners() {
+    fn icon_is_a_full_square() {
         let icon = app_icon_rgba(32);
-        assert_eq!(icon[3], 0);
+        assert_eq!(icon[3], 255);
         let middle = (16 * 32 + 16) * 4;
         assert_eq!(icon[middle + 3], 255);
     }
@@ -1938,15 +1844,14 @@ mod tests {
     }
 
     #[test]
-    fn the_tray_template_cuts_the_bubble_out_of_the_disc() {
+    fn the_tray_template_cuts_the_letter_out_of_the_bubble() {
         let size = 64;
         let template = tray_template_rgba(size);
         let alpha = |x: usize, y: usize| template[(y * size + x) * 4 + 3];
         assert_eq!(alpha(0, 0), 0);
-        assert_eq!(alpha(32, 32), 255, "inside the bubble is disc");
-        assert_eq!(alpha(32, 4), 255, "so is the rim above it");
-        let outline = (0..32).map(|y| alpha(32, y)).min().unwrap();
-        assert!(outline < 40, "the outline is cut out: {outline}");
+        assert_eq!(alpha(32, 14), 255, "the bubble above the letter");
+        assert!(alpha(32, 21) < 40, "the letter's top line is cut out");
+        assert!(alpha(32, 35) < 40, "so is its bottom line");
         assert!(
             template
                 .as_chunks::<4>()

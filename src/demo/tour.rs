@@ -446,6 +446,32 @@ enum TraceEvent {
     },
 }
 
+/// Where each painted text is. Buttons, tabs and titles are painted in
+/// capitals and are found by their normal writing too.
+#[derive(Default)]
+struct Labels(HashMap<String, Pos2>);
+
+impl Labels {
+    fn get(&self, label: &str) -> Option<&Pos2> {
+        self.0
+            .get(label)
+            .or_else(|| self.0.get(&crate::theme::caps(label)))
+    }
+
+    #[cfg(test)]
+    fn contains_key(&self, label: &str) -> bool {
+        self.get(label).is_some()
+    }
+
+    fn insert(&mut self, label: String, at: Pos2) {
+        self.0.insert(label, at);
+    }
+
+    fn clear(&mut self) {
+        self.0.clear();
+    }
+}
+
 /// Supplies ordinary egui input. The optional trace is rendered onto video later.
 pub struct Tour {
     script: Script,
@@ -456,7 +482,7 @@ pub struct Tour {
     previous: f32,
     pointer: Pos2,
     motion: Option<(f32, Pos2, Pos2)>,
-    labels: HashMap<String, Pos2>,
+    labels: Labels,
     trace: Vec<Trace>,
     trace_path: Option<PathBuf>,
     saved: bool,
@@ -500,7 +526,7 @@ impl Tour {
             previous: 0.0,
             pointer: pos2(680.0, 440.0),
             motion: None,
-            labels: HashMap::new(),
+            labels: Labels::default(),
             trace: Vec::new(),
             trace_path,
             saved: false,
@@ -1820,7 +1846,7 @@ mod tests {
         }
         click(&mut app, &mut tour, &ctx, "Dark");
         // Light sits at the top of the menu, above every palette.
-        let menu_pos = tour.labels["Light"];
+        let menu_pos = *tour.labels.get("Light").expect("Light");
         for name in [
             "Follow system",
             "Light",
@@ -1995,7 +2021,7 @@ mod tests {
                         .as_ref()
                         .is_some_and(|(_, selected)| selected.len() >= 2),
                     matches!(app.dialog, Some(Dialog::Forward { .. })),
-                    app.page == Page::Settings && tour.labels.contains_key("Русский"),
+                    app.page == Page::Settings && tour.labels.contains_key("Español"),
                     app.settings_search == "privacy" && tour.labels.contains_key("Last seen"),
                     app.settings.theme == ThemeChoice::Light,
                 ];

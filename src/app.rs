@@ -18392,7 +18392,7 @@ mod tests {
     fn forwarding_rechecks_destinations_before_sending() {
         for left in [false, true] {
             let mut app = app();
-            app.locale = crate::i18n::Locale::PortugueseBrazil;
+            app.locale = crate::i18n::Locale::Spanish;
             let (backend, mut commands) = Backend::recording();
             app.backend = backend;
             let ctx = egui::Context::default();
@@ -18420,7 +18420,7 @@ mod tests {
             assert_eq!(sent.len(), 1);
             assert_eq!(sent[0].2, ["valid"]);
             assert!(app.toasts.iter().any(|toast| toast.message
-                == "Não é mais possível enviar mensagens para uma das conversas selecionadas"));
+                == "Ya no se pueden enviar mensajes a uno de los chats seleccionados"));
         }
     }
 
@@ -18448,7 +18448,7 @@ mod tests {
     fn shared_contact_lookup_survives_opening_and_closing_unrelated_dialogs() {
         for success in [false, true] {
             let mut app = app();
-            app.locale = crate::i18n::Locale::PortugueseBrazil;
+            app.locale = crate::i18n::Locale::Spanish;
             let (backend, _commands, events) = Backend::recording_with_events();
             app.backend = backend;
             let ctx = egui::Context::default();
@@ -18492,7 +18492,7 @@ mod tests {
                 assert_eq!(app.open_chat.as_deref(), Some("15550000001@s.whatsapp.net"));
             } else {
                 assert!(app.toasts.iter().any(|toast| toast.message
-                    == "Não foi possível verificar o número. Tente novamente."));
+                    == "No se pudo comprobar el número. Inténtalo de nuevo."));
             }
         }
     }
@@ -33469,10 +33469,10 @@ mod tests {
                 .collect();
             assert_eq!(ids, vec![me], "{search}");
         }
-        app.locale = crate::i18n::Locale::German;
+        app.locale = crate::i18n::Locale::Spanish;
         assert_eq!(
             app.chat_title(&app.chats[0].clone()),
-            "Carmine Paolino (Du)"
+            "Carmine Paolino (Tú)"
         );
     }
 
@@ -33486,8 +33486,8 @@ mod tests {
             assert!(app.offers_self(needle), "{needle}");
         }
         assert!(!app.offers_self("ada"));
-        app.locale = crate::i18n::Locale::Italian;
-        assert!(app.offers_self("te stesso"), "the interface language");
+        app.locale = crate::i18n::Locale::Spanish;
+        assert!(app.offers_self("envíate"), "the interface language");
         assert!(app.offers_self("yourself"), "English still works");
         let mut own = Chat::new(app.me.clone().unwrap(), "You".into());
         own.locked = true;
@@ -34550,7 +34550,7 @@ mod tests {
     #[test]
     fn a_localized_everyone_word_becomes_the_visible_token() {
         let mut app = app();
-        app.locale = Locale::PortugueseBrazil;
+        app.locale = Locale::Spanish;
         app.chats.push(group_chat(3));
 
         let (text, mentions) =
@@ -34586,7 +34586,7 @@ mod tests {
     #[test]
     fn everyone_is_offered_only_when_the_group_allows_it() {
         let mut app = app();
-        app.locale = Locale::PortugueseBrazil;
+        app.locale = Locale::Spanish;
         let small = group_chat(3);
         let offered = app.mention_candidates(&small, "to");
         assert_eq!(offered[0].0, crate::mentions::ALL_ID);

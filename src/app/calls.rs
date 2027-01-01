@@ -1199,8 +1199,8 @@ mod tests {
         assert_eq!(app.notifications.shown[0].body, said);
         assert!(app.toasts.iter().any(|toast| toast.message == said));
 
-        // In German, in German.
-        app.locale = crate::i18n::Locale::German;
+        // In Spanish, in Spanish.
+        app.locale = crate::i18n::Locale::Spanish;
         app.handle_phone_only_call(ringing.clone());
         assert_ne!(app.notifications.shown[1].body, said, "translated");
 
@@ -1666,7 +1666,7 @@ mod tests {
         assert!(call.group.is_some_and(|group| !group.link));
         assert!(app.call_live_here(group), "the header offers to hang up");
 
-        app.locale = crate::i18n::Locale::German;
+        app.locale = crate::i18n::Locale::Spanish;
         app.apply_backend_event(
             crate::backend::Event::Error(crate::calls::GROUP_CALLS_NOT_ENABLED.to_owned()),
             true,

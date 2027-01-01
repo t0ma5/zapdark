@@ -5987,9 +5987,12 @@ mod tests {
     #[test]
     fn every_summary_label_is_translated() {
         use crate::i18n::Locale;
-        // Russian spells every label but GIF in its own script.
-        for label in SUMMARY_LABELS.into_iter().filter(|label| *label != "GIF") {
-            assert_ne!(summary_label(Locale::Russian, label), label);
+        // Spanish writes these four as English does.
+        for label in SUMMARY_LABELS
+            .into_iter()
+            .filter(|label| !["GIF", "Video", "Audio", "Sticker"].contains(label))
+        {
+            assert_ne!(summary_label(Locale::Spanish, label), label);
         }
     }
 

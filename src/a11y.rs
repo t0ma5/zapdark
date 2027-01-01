@@ -658,7 +658,7 @@ mod tests {
     fn placeholder_text_goes_through_gettext() {
         use crate::model::OnceMedia;
         let en = Locale::default();
-        let de = Locale::German;
+        let es = Locale::Spanish;
         // English wording matches the model's plain summaries.
         let cases = [
             Content::Revoked,
@@ -718,15 +718,15 @@ mod tests {
         // The arm goes through the catalog: an untranslated string falls
         // back to the English msgid, a translated one would differ.
         assert_eq!(
-            content_description(de, &Content::Revoked, ""),
-            gettext(de, "This message was deleted")
+            content_description(es, &Content::Revoked, ""),
+            gettext(es, "This message was deleted")
         );
-        assert_eq!(gettext(de, "Unread"), "Ungelesen");
+        assert_eq!(gettext(es, "Unread"), "No leídos");
         let unread = MessageLabel {
             unread: true,
             ..base()
         };
-        assert!(message_label(de, &unread).starts_with("Ungelesen, "));
+        assert!(message_label(es, &unread).starts_with("No leído, "));
     }
 
     #[test]

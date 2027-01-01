@@ -405,9 +405,9 @@ mod tests {
         ));
         assert!(pausable_player("org.mpris.MediaPlayer2.playerctldish"));
         assert!(!pausable_player("org.mpris.MediaPlayer2.playerctld"));
-        assert!(!pausable_player("org.mpris.MediaPlayer2.zapfast"));
+        assert!(!pausable_player("org.mpris.MediaPlayer2.zapdark"));
         assert!(!pausable_player(
-            "org.mpris.MediaPlayer2.zapfast.instance42"
+            "org.mpris.MediaPlayer2.zapdark.instance42"
         ));
         assert!(!pausable_player("org.mpris.MediaPlayer2."));
         assert!(!pausable_player("org.freedesktop.Notifications"));

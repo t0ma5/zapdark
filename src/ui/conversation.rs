@@ -376,7 +376,12 @@ const BUTTON_GLASS: f32 = 36.0;
 /// reaches past the end of a vibrant header's name.
 fn controls_width(buttons: f32, vibrant: bool) -> f32 {
     if vibrant {
-        buttons * 36.0 + (buttons - 0.5) * BUTTON_GAP + (BUTTON_GLASS - 30.0) + NAME_GLASS_PADDING.x
+        // The last four points keep a name that fills its room off the buttons.
+        buttons * 36.0
+            + (buttons - 0.5) * BUTTON_GAP
+            + (BUTTON_GLASS - 30.0)
+            + NAME_GLASS_PADDING.x
+            + 4.0
     } else {
         // Each button and the spacing beside it.
         buttons * 44.0
@@ -17637,9 +17642,9 @@ mod reaction_tests {
 
     #[test]
     fn the_message_menu_measures_star_and_unstar() {
-        let labels = message_menu_labels(crate::i18n::Locale::German);
-        assert!(labels.iter().any(|label| label == "Markierung entfernen"));
-        assert!(labels.iter().any(|label| label == "Markieren"));
+        let labels = message_menu_labels(crate::i18n::Locale::Spanish);
+        assert!(labels.iter().any(|label| label == "No destacar"));
+        assert!(labels.iter().any(|label| label == "Destacar"));
     }
 
     fn run_pin_bubble(

@@ -2504,16 +2504,19 @@ mod tests {
         );
         assert_eq!(rows("github"), ["Check for updates"]);
         assert!(rows("proxy").is_empty(), "an empty section is left out");
-        // German folds its umlauts, so "tone" finds "Töne".
-        let german = |query| titles(window(Locale::German), &Filter::new(query));
-        assert_eq!(german("tone"), ["Töne für Gruppennachrichten abspielen"]);
+        // An accent too many still finds it.
+        let spanish = |query| titles(window(Locale::Spanish), &Filter::new(query));
+        assert_eq!(
+            spanish("sonídos"),
+            ["Reproducir sonidos para mensajes de grupo"]
+        );
     }
 
     #[test]
     fn a_translated_setting_is_found_in_english_too() {
-        let german = |query| titles(window(Locale::German), &Filter::new(query));
-        assert_eq!(german("Nachrichtenton"), ["Nachrichtenton"]);
-        assert_eq!(german("message sound"), ["Nachrichtenton"]);
+        let spanish = |query| titles(window(Locale::Spanish), &Filter::new(query));
+        assert_eq!(spanish("Sonido de mensaje"), ["Sonido de mensaje"]);
+        assert_eq!(spanish("message sound"), ["Sonido de mensaje"]);
     }
 
     /// What the theme setting says of a status is found in English too. It is
@@ -2573,11 +2576,9 @@ mod tests {
 
     #[test]
     fn a_matching_section_title_keeps_all_its_rows() {
-        let rows = titles(window(Locale::German), &Filter::new("notifications"));
+        let rows = titles(window(Locale::Spanish), &Filter::new("notifications"));
         assert_eq!(rows.len(), 3);
-        let rows = titles(window(Locale::German), &Filter::new("benachrichtigungen"));
-        assert_eq!(rows.len(), 3);
-        let rows = titles(window(Locale::Turkish), &Filter::new("bildirimler"));
+        let rows = titles(window(Locale::Spanish), &Filter::new("notificaciones"));
         assert_eq!(rows.len(), 3);
     }
 

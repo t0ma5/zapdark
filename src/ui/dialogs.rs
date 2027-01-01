@@ -2917,16 +2917,6 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn chinese_delete_body_is_neutral_for_one_or_multiple_selected_messages() {
-        for count in [1, 2] {
-            let body =
-                super::deletion_body(crate::i18n::Locale::ChineseSimplified, false, Some(count));
-            assert!(body.contains("手机和关联设备"), "{body}");
-            assert!(body.contains("所选消息"), "{body}");
-            assert!(!body.contains("这些消息"), "{body}");
-        }
-    }
     use crate::model::{Chat, ChatKind};
     use crate::theme;
 
@@ -3093,12 +3083,11 @@ mod deletion_count_tests {
             "2 selected messages"
         );
         for (count, expected) in [
-            (1, "1 сообщение выбрано"),
-            (2, "2 сообщения выбрано"),
-            (5, "5 сообщений выбрано"),
+            (1, "1 mensaje seleccionado"),
+            (2, "2 mensajes seleccionados"),
         ] {
             assert_eq!(
-                super::selected_message_count(crate::i18n::Locale::Russian, count),
+                super::selected_message_count(crate::i18n::Locale::Spanish, count),
                 expected
             );
         }

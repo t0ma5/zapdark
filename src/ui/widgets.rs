@@ -653,7 +653,7 @@ pub fn unread_dot(ui: &Ui, palette: &Palette, at: egui::Pos2, muted: bool) -> f3
     let fill = if muted { palette.dim } else { palette.accent };
     ui.painter()
         .rect_filled(Rect::from_center_size(at, Vec2::splat(8.0)), 0.0, fill);
-    10.0
+    8.0
 }
 
 /// The unread mark beside a chat: a numbered badge while messages are pending,
@@ -687,7 +687,7 @@ pub fn unread_indicator_right(
     if count > 0 {
         paint_badge(ui, palette, at, egui::Align::Max, count, muted)
     } else if marked {
-        unread_dot(ui, palette, at - vec2(5.0, 0.0), muted)
+        unread_dot(ui, palette, at - vec2(4.0, 0.0), muted)
     } else {
         0.0
     }
@@ -3166,8 +3166,12 @@ mod tests {
         let mut outline = 0.0_f32;
         for clipped in &output.shapes {
             match &clipped.shape {
-                egui::Shape::Circle(circle) => knob = knob.max(circle.radius),
-                egui::Shape::Rect(rect) => outline = outline.max(rect.stroke.width),
+                egui::Shape::Rect(rect) if rect.stroke.width > 0.0 => {
+                    outline = outline.max(rect.stroke.width);
+                }
+                egui::Shape::Rect(rect) if rect.rect.width() == rect.rect.height() => {
+                    knob = knob.max(rect.rect.width());
+                }
                 _ => {}
             }
         }
@@ -3180,7 +3184,7 @@ mod tests {
         let (off_knob, off_outline) = switch_shapes(false);
         let (on_knob, on_outline) = switch_shapes(true);
         assert!(off_outline > 0.0, "the off track is outlined");
-        assert_eq!(on_outline, 0.0, "the on track is filled, not outlined");
+        assert!(on_outline > 0.0, "so is the on track");
         assert!(on_knob > off_knob, "the knob grows when on");
     }
 
@@ -3271,10 +3275,15 @@ mod tests {
                 .shapes
                 .iter()
                 .find_map(|clipped| match &clipped.shape {
-                    egui::Shape::Rect(pill) if pill.fill == palette.accent => Some(pill.rect),
-                    egui::Shape::Circle(dot) if dot.fill == palette.accent => Some(
-                        Rect::from_center_size(dot.center, Vec2::splat(dot.radius * 2.0)),
-                    ),
+                    egui::Shape::Rect(mark) if mark.fill == palette.accent => Some(mark.rect),
+                    // A count is its digits alone, at least as wide as the mark.
+                    egui::Shape::Text(text) => {
+                        let digits = Rect::from_min_size(text.pos, text.galley.size());
+                        Some(Rect::from_center_size(
+                            digits.center(),
+                            vec2(digits.width().max(8.0), digits.height()),
+                        ))
+                    }
                     _ => None,
                 })
                 .expect("a badge");
