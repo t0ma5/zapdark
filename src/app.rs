@@ -588,7 +588,8 @@ pub enum LinkPreviewState {
 /// without its trackers.
 fn composer_link(text: &str) -> Option<String> {
     let clean = crate::link_tidy::clean_text(text);
-    crate::safety::first_link(clean.as_deref().unwrap_or(text)).filter(|url| crate::safety::preview_url(url).is_some())
+    crate::safety::first_link(clean.as_deref().unwrap_or(text))
+        .filter(|url| crate::safety::preview_url(url).is_some())
 }
 
 /// One chat in the list of every account's unread chats, written in its
@@ -28238,12 +28239,11 @@ mod tests {
             "see https://example.com/a?id=7&utm_source=x".into(),
             None,
         );
-        let sent = std::iter::from_fn(|| commands.try_recv().ok()).find_map(|command| {
-            match command {
+        let sent =
+            std::iter::from_fn(|| commands.try_recv().ok()).find_map(|command| match command {
                 Command::SendText { text, .. } => Some(text),
                 _ => None,
-            }
-        });
+            });
         assert_eq!(sent.as_deref(), Some("see https://example.com/a?id=7"));
     }
 

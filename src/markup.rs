@@ -63,9 +63,9 @@ impl Text {
 
     /// Whether the address at `range` is drawn with its middle left out.
     pub fn is_cut(&self, range: &Range<usize>) -> bool {
-        self.shortened.iter().any(|(short, whole)| {
-            short == range && crate::link_tidy::shown(whole).contains('…')
-        })
+        self.shortened
+            .iter()
+            .any(|(short, whole)| short == range && crate::link_tidy::shown(whole).contains('…'))
     }
 
     /// Returns the link at a character index.

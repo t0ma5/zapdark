@@ -74,9 +74,7 @@ fn country_site(host: &str, name: &str) -> bool {
         [.., site, "co" | "com", country] if *site == name => {
             country.len() == 2 && letters(country)
         }
-        [.., site, ending] if *site == name => {
-            (2..=3).contains(&ending.len()) && letters(ending)
-        }
+        [.., site, ending] if *site == name => (2..=3).contains(&ending.len()) && letters(ending),
         _ => false,
     }
 }
@@ -112,9 +110,9 @@ fn tracks(host: &str, key: &str) -> bool {
     let key = key.as_str();
     key.starts_with("utm_")
         || TRACKERS.contains(&key)
-        || SITE_TRACKERS.iter().any(|(sites, names)| {
-            names.contains(&key) && sites.iter().any(|site| on(host, site))
-        })
+        || SITE_TRACKERS
+            .iter()
+            .any(|(sites, names)| names.contains(&key) && sites.iter().any(|site| on(host, site)))
         || (AMAZON_TRACKERS.contains(&key) && country_site(host, "amazon"))
 }
 
@@ -203,7 +201,11 @@ pub fn clean_url(href: &str) -> Option<String> {
     if url.path() == "/"
         && url.query().is_none()
         && url.fragment().is_none()
-        && !typed.split(['?', '#']).next().unwrap_or_default().contains('/')
+        && !typed
+            .split(['?', '#'])
+            .next()
+            .unwrap_or_default()
+            .contains('/')
     {
         out.truncate(out.trim_end_matches('/').len());
     }
