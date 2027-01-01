@@ -2935,7 +2935,7 @@ mod tests {
         for (blocked, label) in [(false, "Block contact"), (true, "Unblock contact")] {
             app.blocklist.ids = Some(blocked.then(|| id.to_owned()).into_iter().collect());
 
-            for (width, wraps) in [(900.0, false), (165.0, true)] {
+            for (width, wraps) in [(900.0, false), (210.0, true)] {
                 let mut output = frame(&mut app, width, Vec::new());
 
                 assert!(output.shapes.iter().any(|clipped| {

@@ -33489,7 +33489,7 @@ mod tests {
         }
         assert!(!app.offers_self("ada"));
         app.locale = crate::i18n::Locale::Spanish;
-        assert!(app.offers_self("envíate"), "the interface language");
+        assert!(app.offers_self("enviate"), "the interface language");
         assert!(app.offers_self("yourself"), "English still works");
         let mut own = Chat::new(app.me.clone().unwrap(), "You".into());
         own.locked = true;

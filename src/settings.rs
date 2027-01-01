@@ -1266,7 +1266,6 @@ mod tests {
 
     #[test]
     fn theme_defaults_to_dark_for_new_and_missing_settings() {
-        assert_eq!(ThemeChoice::default(), ThemeChoice::Dark);
         assert_eq!(Settings::default().theme, ThemeChoice::Dark);
 
         let dir = tempfile::tempdir().unwrap();

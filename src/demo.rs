@@ -8565,7 +8565,7 @@ mod tests {
             .map(|(text, _, _)| text)
             .find(|text| {
                 text.contains("Listened, agreed on all three points.")
-                    && text.contains(", replying to ")
+                    && text.contains(", respondiendo a ")
             })
             .expect("the reply's label");
         assert!(label.contains(&format!(": {spanish}")), "{label}");
@@ -14618,6 +14618,7 @@ mod tests {
         }
         let copy = crate::i18n::gettext(app.locale, "Copy number");
         assert_ne!(copy, "Copy number", "the catalog translates the label");
+        let copy = crate::theme::caps(&copy);
         assert!(
             drawn.iter().any(|text| **text == *copy),
             "the panel draws {copy:?}: {drawn:?}"
