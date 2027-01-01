@@ -1214,7 +1214,7 @@ mod idle_tests {
         let step = 40.0 + CAPTION_SPACING;
         // The last of three buttons, 40 points wide each.
         let close = egui::pos2(700.0 + 2.0 * step + 20.0, 20.0);
-        let mut frame = |app: &mut App, time: f64, events: Vec<egui::Event>| -> bool {
+        let frame = |app: &mut App, time: f64, events: Vec<egui::Event>| -> bool {
             let mut window_closed = false;
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -1246,7 +1246,7 @@ mod idle_tests {
             pressed,
             modifiers: egui::Modifiers::NONE,
         };
-        let mut click = |app: &mut App, time: f64| -> bool {
+        let click = |app: &mut App, time: f64| -> bool {
             frame(app, time, vec![egui::Event::PointerMoved(close)]);
             frame(app, time + 0.02, Vec::new());
             let pressed = frame(app, time + 0.04, vec![button(true)]);
