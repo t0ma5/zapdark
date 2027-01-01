@@ -1113,7 +1113,7 @@ fn photo_corner(app: &mut App, ctx: &egui::Context, layout: &fastframe_titlebar:
         }
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
     }
-    let Some(corner) = close_button_rect(ctx, layout) else {
+    let Some((buttons, corner)) = close_button_rect(ctx, layout) else {
         return;
     };
     let palette = app.palette;
@@ -1139,17 +1139,21 @@ fn photo_corner(app: &mut App, ctx: &egui::Context, layout: &fastframe_titlebar:
             });
             response
         });
-    ctx.move_to_top(area.response.layer_id);
+    // Tied to the window's buttons, not moved to the top beside them: of two
+    // layers that ask for the top at once egui keeps the earlier order, which
+    // left the window's X above this one from the second photo on.
+    ctx.set_sublayer(buttons, area.response.layer_id);
     if open && area.inner.on_hover_text(label.as_ref()).clicked() {
         app.actions.push(Action::CloseImagePreview);
     }
 }
 
-/// Where the caption buttons' X was drawn, by its place among them.
+/// The layer of the caption buttons with the X, and where the X was drawn, by
+/// its place among them.
 fn close_button_rect(
     ctx: &egui::Context,
     layout: &fastframe_titlebar::Layout,
-) -> Option<egui::Rect> {
+) -> Option<(egui::LayerId, egui::Rect)> {
     CAPTION_AREAS
         .into_iter()
         .zip([&layout.left, &layout.right])
@@ -1157,12 +1161,14 @@ fn close_button_rect(
             let index = buttons
                 .iter()
                 .position(|button| *button == fastframe_titlebar::Button::Close)?;
-            let rect = ctx.memory(|memory| memory.area_rect(egui::Id::unique(area)))?;
+            let id = egui::Id::unique(area);
+            let rect = ctx.memory(|memory| memory.area_rect(id))?;
             let step = (rect.width() + CAPTION_SPACING) / buttons.len() as f32;
-            Some(egui::Rect::from_min_size(
+            let corner = egui::Rect::from_min_size(
                 rect.min + vec2(step * index as f32, 0.0),
                 vec2(step - CAPTION_SPACING, rect.height()),
-            ))
+            );
+            Some((egui::LayerId::new(egui::Order::Foreground, id), corner))
         })
 }
 
@@ -1211,11 +1217,13 @@ mod idle_tests {
             crate::settings::Settings::default(),
         )
         .0;
-        app.image_preview = Some(crate::image_preview::PreviewState::new(
-            Some("x.png".into()),
-            "chat".into(),
-            "message".into(),
-        ));
+        let photo = || {
+            Some(crate::image_preview::PreviewState::new(
+                Some("x.png".into()),
+                "chat".into(),
+                "message".into(),
+            ))
+        };
         let ctx = egui::Context::default();
         app.attach(&ctx);
         let layout = fastframe_titlebar::Layout::standard();
@@ -1260,16 +1268,27 @@ mod idle_tests {
             let pressed = frame(app, time + 0.04, vec![button(true)]);
             frame(app, time + 0.06, vec![button(false)]) || pressed
         };
-        assert!(!click(&mut app, 0.0), "the window's X is covered");
-        assert!(matches!(
-            app.actions.as_slice(),
-            [Action::CloseImagePreview]
-        ));
-        app.actions.clear();
-        app.image_preview = None;
-        assert!(!click(&mut app, 0.1), "a double click spares the window");
-        assert!(app.actions.is_empty());
-        assert!(click(&mut app, 5.0), "later it is the window's X again");
+        // Every photo after the first, too: the window's buttons came back to
+        // the top in between.
+        for start in [0.0, 10.0, 20.0] {
+            app.image_preview = photo();
+            assert!(!click(&mut app, start), "the window's X is covered");
+            assert!(matches!(
+                app.actions.as_slice(),
+                [Action::CloseImagePreview]
+            ));
+            app.actions.clear();
+            app.image_preview = None;
+            assert!(
+                !click(&mut app, start + 0.1),
+                "a double click spares the window"
+            );
+            assert!(app.actions.is_empty());
+            assert!(
+                click(&mut app, start + 5.0),
+                "later it is the window's X again"
+            );
+        }
     }
 
     #[test]
