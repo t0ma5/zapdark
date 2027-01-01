@@ -3726,8 +3726,8 @@ msgid "Pinned for 7 days"
 msgstr "Fijado durante 7 días"
 
 #: src/app.rs:5318
-msgid "Pinned for 30 days"
-msgstr "Fijado durante 30 días"
+msgid "Pinned until someone unpins it"
+msgstr "Fijado hasta que alguien lo desfije"
 
 #: src/app.rs:5320
 msgid "Pin removed"
