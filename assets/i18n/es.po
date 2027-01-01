@@ -2636,8 +2636,8 @@ msgid "Show message content in notifications"
 msgstr "Mostrar el contenido de los mensajes en las notificaciones"
 
 #: src/ui/settings.rs:641
-msgid "When off, they say only “New message”."
-msgstr "Si está desactivado, solo dicen «Nuevo mensaje»."
+msgid "When off, they say who wrote, but not what."
+msgstr "Si está desactivado, dicen quién escribió, pero no qué."
 
 #: src/ui/settings.rs:646
 msgid "Limit repeat notifications"

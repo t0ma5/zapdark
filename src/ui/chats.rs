@@ -1115,7 +1115,7 @@ fn starred_row_ltr(
     // named, the way the chat list previews one. Color emoji and wrapping go
     // through the same line helper as chat text.
     let summary = message.content.full_summary_in(app.locale);
-    let words = crate::markup::plain(&app.resolve_mention_tokens(&summary), &[]);
+    let words = crate::markup::preview(&app.resolve_mention_tokens(&summary), &[]);
     let body = widgets::line(
         ui,
         &words,
@@ -2204,7 +2204,7 @@ fn row_ltr(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
             // The row runs the message's lines together, as WhatsApp and
             // Telegram do, so a short first line reads on to an ellipsis
             // instead of looking like the whole message.
-            let text = crate::markup::plain(
+            let text = crate::markup::preview(
                 &app.resolve_mention_tokens(&last.preview_text_in(app.locale)),
                 &[],
             );

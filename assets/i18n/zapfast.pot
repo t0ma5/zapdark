@@ -2529,7 +2529,7 @@ msgid "Show message content in notifications"
 msgstr ""
 
 #: src/ui/settings.rs:641
-msgid "When off, they say only “New message”."
+msgid "When off, they say who wrote, but not what."
 msgstr ""
 
 #: src/ui/settings.rs:646

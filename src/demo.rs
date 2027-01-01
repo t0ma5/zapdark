@@ -28261,6 +28261,46 @@ mod tests {
     }
 
     #[test]
+    fn a_double_click_between_two_messages_replies() {
+        let reply = reply_after_double_click("text", |rect, _| {
+            rect.right_bottom() + egui::vec2(120.0, 1.5)
+        });
+        assert!(reply.is_some(), "the rows meet");
+    }
+
+    /// Two messages of one minute show the time once; pointing at the first
+    /// shows its own beside it.
+    #[test]
+    fn pointing_at_a_message_shows_the_time_it_left_out() {
+        let mut app = app();
+        let chat = sample_ids()[0].to_owned();
+        app.conversations.get_mut(&chat).unwrap().messages = vec![
+            message(&chat, "first", false, 120, Content::text("One")),
+            message(&chat, "second", false, 130, Content::text("Two")),
+        ];
+        let ctx = egui::Context::default();
+        app.attach(&ctx);
+        for _ in 0..3 {
+            render(&mut app, &ctx);
+        }
+        let rect = |id: &str, part: &str| {
+            let key = crate::ui::conversation::bubble_id(&chat, id).with(part);
+            ctx.data(|data| data.get_temp::<egui::Rect>(key))
+        };
+        for (id, shows) in [("first", true), ("second", false)] {
+            assert_eq!(rect(id, "hover-time"), None);
+            let bubble = rect(id, "rect").expect("the message is on screen");
+            for _ in 0..3 {
+                let over = egui::Event::PointerMoved(bubble.center());
+                frame_with(&mut app, &ctx, vec![over]);
+            }
+            let time = rect(id, "hover-time");
+            assert_eq!(time.is_some(), shows, "{id}");
+            assert!(time.is_none_or(|time| time.left() > bubble.right()));
+        }
+    }
+
+    #[test]
     fn a_double_click_on_the_text_selects_the_word_without_replying() {
         let reply = reply_after_double_click("text", |_, body| {
             let body = body.expect("a text body");

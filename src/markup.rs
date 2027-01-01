@@ -94,6 +94,15 @@ struct Span {
 }
 
 impl Span {
+    /// How a web link is drawn, where that differs from its text.
+    fn short_link(&self) -> Option<String> {
+        self.link
+            .as_deref()
+            .filter(|link| !link.starts_with("mailto:") && !link.starts_with("tel:"))
+            .map(|_| crate::link_tidy::shown(&self.text))
+            .filter(|short| *short != self.text)
+    }
+
     fn marker(text: impl Into<String>) -> Self {
         Span {
             text: text.into(),
@@ -254,13 +263,7 @@ fn prepare(ui: &egui::Ui, text: &str, mentions: &[Mention], style: &Style) -> Pr
             ..Default::default()
         };
         let before = characters;
-        let web = span
-            .link
-            .as_deref()
-            .is_some_and(|link| !link.starts_with("mailto:") && !link.starts_with("tel:"));
-        let short = web
-            .then(|| crate::link_tidy::shown(&span.text))
-            .filter(|short| *short != span.text);
+        let short = span.short_link();
         let drawn = short.as_deref().unwrap_or(&span.text);
         let after = before + emoji::append(ui, &mut job, &mut placements, drawn, &format);
         if short.is_some() {
@@ -405,6 +408,15 @@ pub fn plain(text: &str, mentions: &[Mention]) -> String {
     parse(text, mentions)
         .into_iter()
         .map(|span| span.text)
+        .collect()
+}
+
+/// [`plain`] with its web links drawn short, as the message draws them: for a
+/// line that only shows the text, such as a quote or the chat list.
+pub fn preview(text: &str, mentions: &[Mention]) -> String {
+    parse(text, mentions)
+        .into_iter()
+        .map(|span| span.short_link().unwrap_or(span.text))
         .collect()
 }
 
@@ -1920,6 +1932,16 @@ mod tests {
         );
         let spans = parse("(see https://example.com)", &[]);
         assert_eq!(spans.last().map(|span| span.text.as_str()), Some(")"));
+    }
+
+    #[test]
+    fn a_preview_draws_links_short() {
+        let text = "see *this* https://www.example.com/ or mail a@example.com";
+        assert_eq!(
+            preview(text, &[]),
+            "see this example.com or mail a@example.com"
+        );
+        assert!(plain(text, &[]).contains("https://www.example.com/"));
     }
 
     #[test]

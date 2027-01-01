@@ -1423,8 +1423,8 @@ number linked later starts in the theme on screen, and the lock screen shows
 the theme of the number last on screen. A theme written to `settings.json`
 while ZapFast is closed becomes the theme of the number it opens on.
 To keep messages off the screen, turn off **Show message content in
-notifications** in Settings: notifications then say only "New message". A chat
-with a sound of its own keeps it, except while ZapFast is locked.
+notifications** in Settings: notifications then say who wrote, but not what. While
+ZapFast is locked they say only "New message", and a chat's own sound is not played.
 Messages that arrive within 5 seconds of a chat's notification make no new
 notification or sound, so a burst of messages announces itself once; in a group,
 a mention of you or a reply to you still makes its own notification, even when

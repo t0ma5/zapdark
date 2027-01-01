@@ -2827,7 +2827,7 @@ fn reply_strip(app: &mut App, ui: &mut egui::Ui, quoted: &Message) {
         app.display_name_or(&quoted.sender, quoted.sender_name.as_deref())
     };
     let heading = crate::i18n::gettext(app.locale, "Replying to {who}").replace("{who}", &who);
-    let summary = markup::plain(&quoted.summary_in(app.locale), &app.mention_list(quoted));
+    let summary = markup::preview(&quoted.summary_in(app.locale), &app.mention_list(quoted));
     let rtl = app.locale.rtl();
     let strip = widgets::raised(ui, &palette, strip_frame(&palette), |ui| {
         let (row, _) = ui.allocate_exact_size(
@@ -4146,8 +4146,10 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                 } else {
                                     first_in_run
                                 };
+                                let mut above = ui.spacing().item_spacing.y;
                                 if first_in_run && !new_day && previous.is_some() {
                                     ui.add_space(RUN_GAP);
+                                    above += RUN_GAP;
                                 }
                                 let flash = jump
                                     .as_ref()
@@ -4180,6 +4182,7 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                                     show_sender,
                                                     show_avatar,
                                                     tailed,
+                                                    above,
                                                 },
                                                 &mut actions,
                                             )
@@ -4197,6 +4200,7 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                             show_sender,
                                             show_avatar,
                                             tailed,
+                                            above,
                                         },
                                         &mut actions,
                                     )
@@ -5565,6 +5569,27 @@ fn reaction_affordance(
                 .data_mut(|data| data.remove::<String>(album_target));
         }
     }
+    let last = album.and_then(<[Message]>::last).unwrap_or(message);
+    let time_id = bubble.id.with("hover-time");
+    ui.ctx().data_mut(|data| data.remove::<Rect>(time_id));
+    if uncovered && revealed && footer_clock(ui.ctx(), last).is_empty() {
+        let time = ui.painter().bidi_layout_no_wrap(
+            crate::util::clock(last.timestamp),
+            theme::regular(11.0),
+            view.palette.secondary,
+        );
+        let size = time.size();
+        let x = if outward < 0.0 {
+            reach.left() - 8.0 - size.x
+        } else {
+            reach.right() + 8.0
+        };
+        let place = Rect::from_min_size(pos2(x, rect.center().y - size.y / 2.0), size);
+        if bounds.contains_rect(place) {
+            ui.painter().galley(place.min, time, view.palette.secondary);
+            ui.ctx().data_mut(|data| data.insert_temp(time_id, place));
+        }
+    }
     if ui.is_rect_visible(rect) && uncovered && revealed {
         floating_circle(ui, &view.palette, rect, response.hovered());
         theme::paint_icon(
@@ -5656,6 +5681,9 @@ struct RunPlace {
     show_sender: bool,
     show_avatar: bool,
     tailed: bool,
+    /// The empty room between this row and the one above, which is this
+    /// row's too, so that no spot between two messages does nothing.
+    above: f32,
 }
 
 /// The message the unread divider sits before: the `count`-th incoming row
@@ -5707,6 +5735,7 @@ fn bubble(
         show_sender,
         show_avatar,
         tailed,
+        above,
     } = place;
     let own = message.from_me;
     // The controls that float beside the bubble sit on the chat, not on it.
@@ -5739,7 +5768,15 @@ fn bubble(
     let id = bubble_id(&view.chat.id, &message.id);
     let previous = ui.ctx().data(|data| data.get_temp::<Rect>(id.with("rect")));
     if let Some(rect) = previous {
-        let strip = Rect::from_x_y_ranges(ui.max_rect().x_range(), rect.y_range());
+        // The reactions under the bubble belong to its row as well.
+        let below = ui
+            .ctx()
+            .data(|data| data.get_temp::<f32>(id.with("below")))
+            .unwrap_or_default();
+        let strip = Rect::from_x_y_ranges(
+            ui.max_rect().x_range(),
+            rect.top() - above..=rect.bottom() + below,
+        );
         let strip = ui.interact(strip, id.with("row"), Sense::click_and_drag());
         if strip.clicked() {
             actions.push(Action::FocusComposer);
@@ -5876,6 +5913,12 @@ fn bubble(
             }
         },
     );
+    let bottom = ui.min_rect().bottom();
+    ui.ctx().data_mut(|data| {
+        if let Some(rect) = data.get_temp::<Rect>(id.with("rect")) {
+            data.insert_temp(id.with("below"), (bottom - rect.bottom()).max(0.0));
+        }
+    });
     response
 }
 
@@ -7313,7 +7356,7 @@ fn reply_card_width(
     cap: f32,
 ) -> f32 {
     let who = quoted_sender_name(view, quoted, &crate::i18n::gettext(view.locale, "You"));
-    let summary = markup::plain(
+    let summary = markup::preview(
         &quoted.summary_in(view.locale),
         &quote_mentions(view, quoted),
     );
@@ -7460,7 +7503,7 @@ fn quote_block(
     let palette = view.palette;
     let mine = quotes_me(view, quoted);
     let who = quoted_sender_name(view, quoted, &crate::i18n::gettext(view.locale, "You"));
-    let summary = markup::plain(
+    let summary = markup::preview(
         &quoted.summary_in(view.locale),
         &quote_mentions(view, quoted),
     );
@@ -7899,11 +7942,9 @@ fn footer_over_picture(
 ) {
     let palette = &view.palette;
     let font = theme::regular(11.0);
-    let time = ui.painter().bidi_layout_no_wrap(
-        footer_clock(ui.ctx(), message),
-        font,
-        Color32::WHITE,
-    );
+    let time =
+        ui.painter()
+            .bidi_layout_no_wrap(footer_clock(ui.ctx(), message), font, Color32::WHITE);
     let failed = not_sent(message).then(|| {
         ui.painter().bidi_layout_no_wrap(
             crate::i18n::gettext(view.locale, "Not sent").into_owned(),
@@ -15275,6 +15316,7 @@ END:VCARD"
                                 show_sender: false,
                                 show_avatar: false,
                                 tailed: false,
+                                above: 0.0,
                             },
                             &mut actions,
                         );
@@ -15597,6 +15639,7 @@ END:VCARD"
                             show_sender: false,
                             show_avatar: false,
                             tailed: false,
+                            above: 0.0,
                         },
                         &mut actions,
                     )
@@ -16147,6 +16190,7 @@ END:VCARD"
                                 show_sender: false,
                                 show_avatar: false,
                                 tailed: false,
+                                above: 0.0,
                             },
                             &mut actions,
                         );
@@ -16576,6 +16620,7 @@ END:VCARD"
                                 show_sender: false,
                                 show_avatar: false,
                                 tailed: false,
+                                above: 0.0,
                             },
                             &mut actions,
                         );
@@ -16672,6 +16717,7 @@ END:VCARD"
                                 show_sender: false,
                                 show_avatar: false,
                                 tailed: false,
+                                above: 0.0,
                             },
                             &mut actions,
                         );
@@ -17400,7 +17446,10 @@ mod reaction_tests {
         messages[3].from_me = true;
         messages[4].from_me = true;
         messages[3].status = Delivery::Failed;
-        assert!(!repeats(&messages)[3], "one that was not sent keeps its time");
+        assert!(
+            !repeats(&messages)[3],
+            "one that was not sent keeps its time"
+        );
     }
 
     /// The avatar Messages puts beside a run goes to its last message,
@@ -17854,6 +17903,7 @@ mod reaction_tests {
                         show_sender: false,
                         show_avatar: false,
                         tailed: false,
+                        above: 0.0,
                     },
                     &mut actions,
                 );
