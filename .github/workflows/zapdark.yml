@@ -13,16 +13,30 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: zapdark-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   CARGO_TERM_COLOR: always
   # Optional: without it, GIF search asks for a key in Settings.
   ZAPFAST_GIPHY_KEY: ${{ secrets.ZAPFAST_GIPHY_KEY }}
 
 jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: rustup component add rustfmt
+      # The patch that would fix the format, to apply by hand.
+      - run: cargo fmt --all && git diff > format.patch && test ! -s format.patch
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: format
+          path: format.patch
+
   windows-arm64:
     name: Windows ARM64
     runs-on: windows-latest
@@ -122,6 +136,7 @@ jobs:
           shot poll poll-voted 1280x800
           shot calls call-bubbles 1280x800
           shot about about 1000x800
+          shot settings-about settings-search=About 1000x600
           ls -la shots
       - uses: actions/upload-artifact@v7
         with:

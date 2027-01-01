@@ -450,7 +450,6 @@ fn runtime_dir(project: &ProjectDirs, state: &Path) -> PathBuf {
 
 /// Rename whole directories so SQLite databases travel with their WAL files.
 /// A failed move stops startup before empty replacement directories are made.
-#[cfg(test)]
 fn adopt_directory(from: &Path, to: &Path) -> std::io::Result<()> {
     if from.is_dir() && !to.try_exists()? {
         if let Some(parent) = to.parent() {

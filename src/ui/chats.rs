@@ -199,7 +199,7 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
                     // caption buttons' room after them.
                     let buttons_width = header_buttons_width(ui, &buttons) + end_room;
                     if app.page == Page::Calls && app.new_call {
-                        new_call_header(app, ui, 20.0, buttons_width);
+                        new_call_header(app, ui, buttons_width);
                     } else if app.page != Page::Calls && app.show_all_unread {
                         if theme::icon_button(
                             ui,
@@ -318,7 +318,7 @@ fn tab_title(app: &App, page: &Page) -> std::borrow::Cow<'static, str> {
 
 /// The new-call list's header, as WhatsApp's drawer has it: Back and "New
 /// call" in place of the avatar and the tab's title.
-fn new_call_header(app: &mut App, ui: &mut egui::Ui, title: f32, buttons: f32) {
+fn new_call_header(app: &mut App, ui: &mut egui::Ui, buttons: f32) {
     let palette = app.palette;
     if theme::icon_button(
         ui,
@@ -608,12 +608,7 @@ fn row_width(count: usize, edge: f32, spacing: f32) -> f32 {
 /// follow it on the right, `buttons` points wide, and leaves it out
 /// otherwise: in a narrow list it ran under them. The avatar or Back before
 /// it says where you are.
-fn header_title(
-    ui: &mut egui::Ui,
-    text: &str,
-    color: egui::Color32,
-    buttons: f32,
-) {
+fn header_title(ui: &mut egui::Ui, text: &str, color: egui::Color32, buttons: f32) {
     let width = theme::title_width(ui, text);
     let spacing = ui.spacing().item_spacing.x;
     if title_fits(width, ui.available_width(), buttons, spacing) {
@@ -661,7 +656,7 @@ fn macos_header(app: &mut App, ui: &mut egui::Ui) {
                 let buttons = list_header_buttons(app, ui.ctx());
                 let buttons_width = header_buttons_width(ui, &buttons) + end_room;
                 if app.page == Page::Calls && app.new_call {
-                    new_call_header(app, ui, 16.0, buttons_width);
+                    new_call_header(app, ui, buttons_width);
                 } else if app.page != Page::Calls && app.show_all_unread {
                     if theme::icon_button(
                         ui,
@@ -679,7 +674,6 @@ fn macos_header(app: &mut App, ui: &mut egui::Ui) {
                     header_title(
                         ui,
                         crate::i18n::gettext(app.locale, "All accounts").as_ref(),
-                        theme::bold(16.0),
                         palette.text,
                         buttons_width,
                     );
@@ -700,7 +694,6 @@ fn macos_header(app: &mut App, ui: &mut egui::Ui) {
                     header_title(
                         ui,
                         crate::i18n::gettext(app.locale, "Starred").as_ref(),
-                        theme::bold(16.0),
                         palette.text,
                         buttons_width,
                     );
@@ -728,7 +721,6 @@ fn macos_header(app: &mut App, ui: &mut egui::Ui) {
                         } else {
                             crate::i18n::gettext(app.locale, "Archived")
                         },
-                        theme::bold(16.0),
                         palette.text,
                         buttons_width,
                     );
