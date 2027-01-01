@@ -4162,6 +4162,11 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                 let band = selection.as_ref().map(|_| {
                                     (ui.painter().add(egui::Shape::Noop), ui.cursor().top())
                                 });
+                                let end = index + album.map_or(1, <[Message]>::len) - 1;
+                                let repeated = time_repeats(&conversation.messages, end)
+                                    .then(|| conversation.messages[end].id.clone());
+                                ui.ctx()
+                                    .data_mut(|data| data.insert_temp(repeated_time_id(), repeated));
                                 let response = if selection.is_some() {
                                     ui.horizontal_top(|ui| {
                                         ui.add_space(SELECT_GUTTER);
@@ -4196,6 +4201,11 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                         &mut actions,
                                     )
                                 };
+                                // Only this row: the same message keeps its time in
+                                // a dialog.
+                                ui.ctx().data_mut(|data| {
+                                    data.remove::<Option<String>>(repeated_time_id());
+                                });
                                 if keep_place.as_deref() == Some(message.id.as_str())
                                     && let Some(rect) = ui.ctx().data(|data| {
                                         data.get_temp::<egui::Rect>(
@@ -6436,6 +6446,42 @@ fn same_run(message: &Message, next: &Message) -> bool {
         && (message.from_me || message.sender == next.sender)
 }
 
+/// Whether the message after `messages[index]` shows the same minute, so that
+/// only that one needs to: of several that one person sends in a minute, the
+/// last has the time. An album shows its last picture's. A message that was
+/// not sent keeps its own, and a call says when it was.
+fn time_repeats(messages: &[Message], index: usize) -> bool {
+    let (Some(message), Some(next)) = (messages.get(index), messages.get(index + 1)) else {
+        return false;
+    };
+    let call = |message: &Message| matches!(message.content, Content::Call { .. });
+    if not_sent(message) || call(message) || call(next) || !same_run(message, next) {
+        return false;
+    }
+    let shown = album_run(messages, index + 1)
+        .and_then(<[Message]>::last)
+        .unwrap_or(next);
+    message.timestamp.div_euclid(60) == shown.timestamp.div_euclid(60)
+}
+
+/// Where the message that leaves its time to the next one is named while it
+/// is drawn.
+fn repeated_time_id() -> egui::Id {
+    egui::Id::unique("repeated-time")
+}
+
+/// The time in a message's footer, empty where [`time_repeats`].
+fn footer_clock(ctx: &egui::Context, message: &Message) -> String {
+    let repeated = ctx
+        .data(|data| data.get_temp::<Option<String>>(repeated_time_id()))
+        .flatten();
+    if repeated.as_deref() == Some(message.id.as_str()) {
+        String::new()
+    } else {
+        crate::util::clock(message.timestamp)
+    }
+}
+
 /// Room around a bubble's contents: none around a picture that stands
 /// without one, Messages' insets in its style, WhatsApp's otherwise.
 fn bubble_margin(palette: &Palette, message: &Message, over_picture: bool) -> Margin {
@@ -7730,7 +7776,7 @@ const FOOTER_STAR: Color32 = Color32::from_rgb(0xEA, 0xB3, 0x08);
 fn clock_width(ui: &egui::Ui, message: &Message) -> f32 {
     ui.painter()
         .bidi_layout_no_wrap(
-            crate::util::clock(message.timestamp),
+            footer_clock(ui.ctx(), message),
             theme::regular(11.0),
             Color32::WHITE,
         )
@@ -7854,7 +7900,7 @@ fn footer_over_picture(
     let palette = &view.palette;
     let font = theme::regular(11.0);
     let time = ui.painter().bidi_layout_no_wrap(
-        crate::util::clock(message.timestamp),
+        footer_clock(ui.ctx(), message),
         font,
         Color32::WHITE,
     );
@@ -7879,7 +7925,7 @@ fn footer_over_picture(
         ),
         picture.right_bottom() - OVER_PICTURE_INSET,
     );
-    if ui.is_rect_visible(picture) {
+    if width > 0.0 && ui.is_rect_visible(picture) {
         let scrim = row.expand2(vec2(6.0, 2.0)).intersect(picture);
         ui.painter()
             .rect_filled(scrim, scrim.height() / 2.0, Color32::from_black_alpha(110));
@@ -8017,7 +8063,7 @@ fn footer(
     let palette = &view.palette;
     let font = theme::regular(11.0);
     let time = ui.painter().bidi_layout_no_wrap(
-        crate::util::clock(message.timestamp),
+        footer_clock(ui.ctx(), message),
         font.clone(),
         palette.secondary,
     );
@@ -8045,6 +8091,8 @@ fn footer(
         + tick_width;
     let rect = match slot {
         Some(slot) => slot,
+        // Nothing to show takes no row: the time is under the next message.
+        None if width == 0.0 && !starred && !pinned => return,
         None => {
             let row_width = ui.min_rect().width().max(width);
             let (rect, _) = ui.allocate_exact_size(vec2(row_width, 15.0), Sense::hover());
@@ -17329,6 +17377,30 @@ mod reaction_tests {
             &[text.clone(), photo.clone()],
             0
         ));
+    }
+
+    /// Of the messages one person sends in a minute, only the last says when.
+    #[test]
+    fn the_last_message_of_a_minute_has_the_time() {
+        let from = |sender: &str, timestamp: i64| Message {
+            sender: sender.into(),
+            timestamp,
+            ..with_reactions(Vec::new())
+        };
+        let mut messages = [
+            from("a", 60),
+            from("a", 119),
+            from("a", 120),
+            from("b", 121),
+            from("b", 122),
+        ];
+        let repeats =
+            |messages: &[Message]| [0, 1, 2, 3, 4].map(|index| time_repeats(messages, index));
+        assert_eq!(repeats(&messages), [true, false, false, true, false]);
+        messages[3].from_me = true;
+        messages[4].from_me = true;
+        messages[3].status = Delivery::Failed;
+        assert!(!repeats(&messages)[3], "one that was not sent keeps its time");
     }
 
     /// The avatar Messages puts beside a run goes to its last message,
