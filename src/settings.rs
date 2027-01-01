@@ -723,7 +723,7 @@ impl Default for Settings {
             picker_tab: crate::model::PickerTab::Emoji,
             send_read_receipts: true,
             send_typing: true,
-            auto_download: true,
+            auto_download: false,
             show_wallpaper: false,
             wallpaper_color: WallpaperColor::Theme,
             dark_wallpaper_color: WallpaperColor::Theme,
@@ -733,7 +733,8 @@ impl Default for Settings {
             recent_emoji: Vec::new(),
             reaction_emoji: Vec::new(),
             giphy_key: String::new(),
-            keep_running_in_background: true,
+            // On macOS it is only the menu-bar icon: a closed app stays in the Dock.
+            keep_running_in_background: cfg!(target_os = "macos"),
             tray_icon: TrayIcon::Colour,
             notifications: true,
             notification_content: true,
@@ -1111,7 +1112,7 @@ impl Default for AccountSettings {
         Self {
             send_read_receipts: true,
             send_typing: true,
-            auto_download: true,
+            auto_download: false,
             last_chat: None,
             notifications: true,
             limit_notifications: NotificationLimit::Off,

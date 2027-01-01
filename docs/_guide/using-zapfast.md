@@ -1365,8 +1365,9 @@ account's archive; the refresh button in the list's header reads them again.
 
 ## Notifications and the tray
 
-Closing the window keeps ZapFast linked in the tray, unless **Keep running when
-the window closes** is off, which also leaves out the tray icon. On macOS,
+Closing the window quits ZapFast, and nothing arrives until you open it again.
+Turn on **Keep running when the window closes** to keep it linked in the tray
+instead, with a tray icon. On macOS,
 closing the window always keeps ZapFast running in the Dock, as other Mac apps
 do: click the Dock icon to reopen the window, and turn off **Show in the menu
 bar** if you do not want the menu bar icon. With the icon, click it to open its

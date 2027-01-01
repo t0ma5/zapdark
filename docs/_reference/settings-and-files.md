@@ -200,8 +200,8 @@ name or description, in the interface language or in English.
 
 - **Enter sends**: when off, Enter adds a line and `Ctrl+Enter` (Command+Enter
   on macOS) sends.
-- **Download files automatically**: attachments up to 64 MiB download as they
-  come into view. When off, click one to download it. Visible stickers still
+- **Download files automatically**: off by default. When on, attachments up to
+  64 MiB download as they come into view. When off, click one to download it. Visible stickers still
   download automatically. Larger attachments download only when clicked.
 - **Fetch older history**: off by default, and set for
   each number. When on, ZapFast asks the phone for older messages without you
@@ -314,8 +314,8 @@ Settings opens.
 
 **System**
 
-- **Keep running when the window closes** (Linux and Windows): keep ZapFast
-  linked in the tray. With this off ZapFast has no tray icon; an icon already
+- **Keep running when the window closes** (Linux and Windows): off by default.
+  When on, closing the window keeps ZapFast linked in the tray. With this off ZapFast has no tray icon; an icon already
   there leaves at the next start.
 - **Tray icon** (Linux and Windows): **Colour**, the default, or **White** or
   **Black** to match your panel or taskbar. The macOS menu bar draws its icon

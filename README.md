@@ -30,6 +30,7 @@ leaves out what a small app doesn't need.
 - Links you paste or send lose their tracking (`utm_source`, `fbclid` and the like), and AMP links become the real page. Nothing is
   looked up online.
 - Long links are shown short, as `example.com/news/…/article-name`. A click or a copy uses the whole address.
+- On Windows, closing the window quits the app. Files download only when you click them. Both can be changed in the settings.
 - While a photo is open, the X in the corner closes the photo, not the app.
 - It keeps fewer pictures in memory: 16 MB of them instead of 48, except while a photo is open.
 - English and Spanish only.

@@ -23897,6 +23897,18 @@ mod tests {
         assert!(!app.hide_intent);
     }
 
+    /// A new setup quits with its window and downloads only what is clicked.
+    #[test]
+    fn a_new_setup_neither_stays_in_the_tray_nor_downloads_by_itself() {
+        let settings = Settings::default();
+        assert_eq!(
+            settings.keep_running_in_background,
+            cfg!(target_os = "macos")
+        );
+        assert!(!settings.auto_download);
+        assert!(!crate::settings::AccountSettings::default().auto_download);
+    }
+
     /// On Linux the tray item exists before a panel shows it (ZapFast started
     /// at login before the panel, or a desktop without one). Until a panel
     /// shows it, closing quits and the window is not hidden, since nothing
@@ -23907,7 +23919,7 @@ mod tests {
         use fastframe_shell::Resident;
         let ctx = egui::Context::default();
         let mut app = app();
-        assert!(app.settings.keep_running_in_background);
+        app.settings.keep_running_in_background = true;
         app.test_tray_shown = Some(false);
         assert!(!app.keeps_running_on_close());
         app.apply(Action::HideWindow, &ctx);
@@ -23964,6 +23976,7 @@ mod tests {
         use fastframe_shell::{Headless, Resident};
         let ctx = egui::Context::default();
         let mut app = app();
+        app.settings.keep_running_in_background = true;
         app.test_tray_shown = Some(false);
         assert!(Resident::start_hidden(&mut app), "waits for a panel");
         assert!(app.hide_intent);
