@@ -6372,10 +6372,10 @@ fn bubbleless(palette: &Palette, message: &Message) -> bool {
 }
 
 /// Whether `message` keeps a thin border: a card with parts to press, such as
-/// a file or a poll. Words, links with their previews, photos and sounds have
-/// none.
+/// a file, a poll or a link's preview. Plain words, photos and sounds have none.
 fn is_card(message: &Message) -> bool {
     match &message.content {
+        Content::Text { preview, .. } => preview.is_some(),
         Content::Document { .. }
         | Content::Poll { .. }
         | Content::Interactive { .. }
