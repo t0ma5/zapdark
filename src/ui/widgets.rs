@@ -1525,17 +1525,6 @@ pub fn setting_row(
     ui.add_space(10.0);
 }
 
-pub fn paint_vertical_gradient(ui: &Ui, rect: Rect, top: Color32, bottom: Color32) {
-    let mut mesh = egui::Mesh::default();
-    mesh.colored_vertex(rect.left_top(), top);
-    mesh.colored_vertex(rect.right_top(), top);
-    mesh.colored_vertex(rect.right_bottom(), bottom);
-    mesh.colored_vertex(rect.left_bottom(), bottom);
-    mesh.add_triangle(0, 1, 2);
-    mesh.add_triangle(0, 2, 3);
-    ui.painter().add(egui::Shape::mesh(mesh));
-}
-
 /// The hover or selection behind a chat-list row: a rounded card inset from
 /// the list's edges rather than a full-width band.
 pub fn row_highlight(ui: &Ui, palette: &Palette, rect: Rect, color: Color32) {
@@ -1771,6 +1760,10 @@ pub fn paint_shadow_below(ui: &Ui, palette: &Palette, left: f32, right: f32, edg
         0.0,
         palette.outline,
     );
+    // The line alone in ZapDark's flat look.
+    if !palette.vibrant() {
+        return;
+    }
     let rect = Rect::from_min_max(pos2(left, edge), pos2(right, edge + SHADOW_REACH));
     ui.painter()
         .add(shadow_mesh(palette, rect, [true, true, false, false]));
@@ -1807,6 +1800,9 @@ pub fn paint_shadow_beside(
     bottom: f32,
     rtl: bool,
 ) {
+    if !palette.vibrant() {
+        return;
+    }
     let (rect, dark) = if rtl {
         (
             Rect::from_min_max(pos2(edge - SHADOW_REACH, top), pos2(edge, bottom)),

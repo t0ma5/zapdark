@@ -4,10 +4,12 @@
 //! places, and upstream keeps adding more. Instead of changing each one, this
 //! plugin goes over the shapes of a finished pass: every rectangle gets
 //! square corners (pictures are rectangles with a texture, so avatars become
-//! square too), and blurred rectangles, which is what shadows are, are not
-//! drawn. Circles, lines, text and meshes stay as they are.
+//! square too), circles become squares as large, and blurred rectangles,
+//! which is what shadows are, are not drawn. Lines, text and meshes stay as
+//! they are.
 
-use egui::{Context, CornerRadius, FullOutput, Shape};
+use egui::epaint::RectShape;
+use egui::{Context, CornerRadius, FullOutput, Rect, Shape, StrokeKind, Vec2};
 
 struct Square;
 
@@ -32,6 +34,15 @@ fn square(shape: &mut Shape) {
     match shape {
         Shape::Rect(rect) if rect.blur_width > 0.0 => *shape = Shape::Noop,
         Shape::Rect(rect) => rect.corner_radius = CornerRadius::ZERO,
+        Shape::Circle(circle) => {
+            *shape = Shape::Rect(RectShape::new(
+                Rect::from_center_size(circle.center, Vec2::splat(circle.radius * 2.0)),
+                CornerRadius::ZERO,
+                circle.fill,
+                circle.stroke,
+                StrokeKind::Middle,
+            ));
+        }
         Shape::Vec(shapes) => shapes.iter_mut().for_each(square),
         _ => {}
     }
@@ -40,7 +51,7 @@ fn square(shape: &mut Shape) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui::{Color32, Rect, pos2, vec2};
+    use egui::{Color32, pos2, vec2};
 
     fn rect() -> Rect {
         Rect::from_min_size(pos2(0.0, 0.0), vec2(20.0, 20.0))
@@ -63,6 +74,16 @@ mod tests {
             };
             assert_eq!(rect.corner_radius, CornerRadius::ZERO);
         }
+    }
+
+    #[test]
+    fn circles_become_squares_of_the_same_size() {
+        let mut shape = Shape::circle_filled(pos2(10.0, 10.0), 10.0, Color32::WHITE);
+        square(&mut shape);
+        let Shape::Rect(square) = shape else {
+            panic!("a circle becomes a rectangle");
+        };
+        assert_eq!((square.rect, square.fill), (rect(), Color32::WHITE));
     }
 
     #[test]

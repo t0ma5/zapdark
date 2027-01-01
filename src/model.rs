@@ -4653,7 +4653,6 @@ pub enum Action {
     /// Goes back to the wallpaper colour and deletes the copied image.
     RemoveWallpaperImage,
     ReloadThemes,
-    OpenThemesFolder,
     SettingsChanged,
     /// Writes one WhatsApp account privacy category on the phone.
     SetAccountPrivacy {

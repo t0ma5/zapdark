@@ -1757,53 +1757,19 @@ mod tests {
     }
 
     #[test]
-    fn raised_surfaces_get_a_lit_edge_and_a_denser_shadow() {
-        let preset = |name: &str| {
-            crate::theme::presets()
-                .find(|theme| theme.filename == name)
-                .unwrap()
-                .palette
-        };
-        // A mid-dark custom palette follows too.
-        let mut mid = Palette::dark();
-        mid.chat = Color32::from_rgb(0x3a, 0x3f, 0x4b);
-        mid.bubble_in = Color32::from_rgb(0x4c, 0x52, 0x60);
-        let palettes = [
-            Palette::dark(),
-            preset("Catppuccin.json"),
-            mid,
-            Palette::light(),
-            preset("Catppuccin Latte.json"),
-        ];
-        let luminance = |color: Color32| contrast(color, Color32::BLACK);
-        for palette in palettes {
-            for fill in [palette.bubble_in, palette.bubble_out, palette.panel] {
-                let edge = palette.raised_edge(fill);
-                // Lighter than the surface, or the same where it is white.
-                assert!(
-                    luminance(edge) > luminance(fill) || fill == Color32::WHITE,
-                    "{fill:?} -> {edge:?}"
-                );
-                if palette.dark {
-                    // Close to a bubble: a hint, not an outline.
-                    if fill != palette.panel {
-                        let lift = contrast(edge, palette.chat) / contrast(fill, palette.chat);
-                        assert!(lift > 1.05 && lift < 1.6, "{fill:?} -> {edge:?}: {lift}");
-                    }
-                } else {
-                    // Toward white, never toward the dark text.
-                    assert_eq!(edge, fill.lerp_to_gamma(Color32::WHITE, LIGHT_EDGE_TINT));
-                }
+    fn nothing_is_raised_above_the_one_background() {
+        for palette in [Palette::dark(), Palette::light()] {
+            assert_eq!(palette.raised_edge(palette.surface), Color32::TRANSPARENT);
+            for fill in [
+                palette.panel,
+                palette.overlay,
+                palette.chat,
+                palette.bubble_in,
+                palette.bubble_out,
+                palette.rail(),
+            ] {
+                assert_eq!(fill, palette.window);
             }
-            // The same lift in every theme, as heavy as the light theme's.
-            let shadow = palette.bubble_shadow();
-            assert_eq!((shadow.offset, shadow.blur), ([0, 2], 6));
-            assert_eq!(
-                shadow.color,
-                Palette::light().bubble_shadow().color,
-                "{:?}",
-                palette.shadow
-            );
         }
     }
 

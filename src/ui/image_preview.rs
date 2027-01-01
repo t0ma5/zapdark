@@ -1604,7 +1604,7 @@ fn strip_bar(
 ) {
     let palette = app.palette;
     let is_current = |item: &MediaItem| (item.id.as_str(), item.card) == current;
-    ui.painter().rect_filled(rect, 0.0, palette.shadow);
+    ui.painter().rect_filled(rect, 0.0, palette.window);
     let inner = rect.shrink2(vec2(STRIP_PAD, STRIP_PAD));
     // Only the room the row cannot fill becomes padding. Adding half the width
     // on each side whatever the row needs made the content wider than the

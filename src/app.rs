@@ -12311,14 +12311,6 @@ impl App {
                 self.backend.send(Command::RemoveWallpaperImage);
             }
             Action::ReloadThemes => self.load_custom_themes(),
-            Action::OpenThemesFolder => {
-                let directory = self.dirs.config.join("themes");
-                std::thread::spawn(move || {
-                    if std::fs::create_dir_all(&directory).is_ok() {
-                        let _ = open::that(directory);
-                    }
-                });
-            }
             Action::SetShortcutHints(show) => {
                 self.settings.show_shortcut_hints = show;
                 self.mark_settings_dirty();
