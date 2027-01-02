@@ -999,6 +999,7 @@ fn all_unread_row_ltr(app: &App, ui: &mut egui::Ui, row: &crate::app::UnreadRow)
             line_y,
             badge_right,
             preview_color,
+            preview_font,
         } = paint_row_head(
             ui,
             &palette,
@@ -1035,8 +1036,11 @@ fn all_unread_row_ltr(app: &App, ui: &mut egui::Ui, row: &crate::app::UnreadRow)
         } else {
             palette.panel
         };
-        ui.painter()
-            .circle_filled(badge.center(), ACCOUNT_BADGE / 2.0 + 2.0, ring);
+        ui.painter().add(crate::square::disc(
+            badge.center(),
+            ACCOUNT_BADGE / 2.0 + 2.0,
+            ring,
+        ));
         widgets::paint_avatar(
             ui,
             &palette,
@@ -1062,7 +1066,7 @@ fn all_unread_row_ltr(app: &App, ui: &mut egui::Ui, row: &crate::app::UnreadRow)
         let preview = widgets::line(
             ui,
             &row.preview,
-            theme::regular(13.0),
+            preview_font,
             preview_color,
             (badge_right - left - account_width).max(0.0),
             1,
@@ -1888,8 +1892,11 @@ fn action_row_ltr(app: &App, ui: &mut egui::Ui, icon: Icon, label: &str) -> egui
         }
         let circle =
             Rect::from_center_size(pos2(rect.left() + 38.0, rect.center().y), Vec2::splat(48.0));
-        ui.painter()
-            .circle_filled(circle.center(), circle.width() / 2.0, palette.accent);
+        ui.painter().add(crate::square::disc(
+            circle.center(),
+            circle.width() / 2.0,
+            palette.accent,
+        ));
         theme::paint_icon(ui, icon, circle, 22.0, palette.on_accent);
         let left = rect.left() + 76.0;
         let line = widgets::line(
@@ -2066,6 +2073,7 @@ fn row_ltr(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
             line_y,
             badge_right,
             mut preview_color,
+            preview_font,
         } = paint_row_head(
             ui,
             &palette,
@@ -2131,7 +2139,7 @@ fn row_ltr(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
             widgets::line(
                 ui,
                 &draft,
-                theme::regular(13.0),
+                preview_font,
                 preview_color,
                 (badge_right - x).max(0.0),
                 1,
@@ -2165,7 +2173,7 @@ fn row_ltr(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
                 let sender = widgets::line(
                     ui,
                     &prefix,
-                    theme::regular(13.0),
+                    preview_font.clone(),
                     preview_color,
                     (badge_right - x) * 0.5,
                     1,
@@ -2216,7 +2224,7 @@ fn row_ltr(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
             let words = widgets::line(
                 ui,
                 &preview_words(locale, &text),
-                theme::regular(13.0),
+                preview_font,
                 preview_color,
                 (badge_right - x).max(0.0),
                 1,
@@ -2329,6 +2337,13 @@ struct RowLine {
     line_y: f32,
     badge_right: f32,
     preview_color: egui::Color32,
+    preview_font: egui::FontId,
+}
+
+/// The name of a chat with nothing unread: between the text and the quiet
+/// colour, so the unread ones stand out.
+pub(super) fn read_name(palette: &Palette) -> egui::Color32 {
+    theme::blend(palette.text, palette.dim, 0.5)
 }
 
 /// Paints a chat row's highlight, avatar, name, time and badges.
@@ -2365,11 +2380,8 @@ fn paint_row_head(
     let right = rect.right() - row_layout::RIGHT_INSET;
     let unread = head.unread;
     let muted = head.muted;
-    let stamp_color = if unread && !muted {
-        palette.accent
-    } else {
-        palette.dim
-    };
+    // An unread chat is bright also while it is muted.
+    let stamp_color = if unread { palette.accent } else { palette.dim };
     let stamp = if head.last_activity > 0 {
         crate::util::chat_stamp(locale, head.last_activity)
     } else {
@@ -2386,10 +2398,13 @@ fn paint_row_head(
         stamp_galley.clone(),
         stamp_color,
     );
-    let name_font = if unread {
-        theme::semibold(row_layout::NAME_SIZE)
+    // One that is read steps back, unless it is the open one.
+    let (name_font, name_color) = if unread {
+        (theme::semibold(row_layout::NAME_SIZE), palette.text)
+    } else if head.selected {
+        (theme::medium(row_layout::NAME_SIZE), palette.text)
     } else {
-        theme::medium(row_layout::NAME_SIZE)
+        (theme::regular(row_layout::NAME_SIZE), read_name(palette))
     };
     let mut name_right = right - stamp_galley.size().x - 8.0;
     // A community's chat says which community, or Announcements, on a small
@@ -2415,8 +2430,8 @@ fn paint_row_head(
         }
     }
     let name_width = (name_right - left).max(0.0);
-    let name = widgets::line(ui, head.title, name_font, palette.text, name_width, 1);
-    name.paint(ui, pos2(left, name_top), palette.text);
+    let name = widgets::line(ui, head.title, name_font, name_color, name_width, 1);
+    name.paint(ui, pos2(left, name_top), name_color);
 
     // Leave room for badges beside the latest-message preview. The last one
     // ends where the time above it does.
@@ -2445,16 +2460,17 @@ fn paint_row_head(
     if head.pinned {
         badge_right = pin_mark(ui, palette, pos2(badge_right, badge_y));
     }
-    let preview_color = if unread && !muted {
-        palette.secondary
+    let (preview_color, preview_font) = if unread {
+        (palette.text, theme::medium(row_layout::LINE_SIZE))
     } else {
-        palette.dim
+        (palette.dim, theme::regular(row_layout::LINE_SIZE))
     };
     RowLine {
         left,
         line_y,
         badge_right,
         preview_color,
+        preview_font,
     }
 }
 
@@ -2833,12 +2849,12 @@ fn compact_row_ltr(app: &mut App, ui: &mut egui::Ui, chat: &Chat, reveal: bool) 
         }
         if chat.looks_unread() {
             // Top right, clear of the disappearing-messages timer in the
-            // bottom right corner. A muted chat's badge is dimmed, as in the
-            // full row.
-            widgets::unread_indicator(
+            // bottom right corner. A muted chat's badge is an outline, as in
+            // the full row.
+            widgets::unread_indicator_right(
                 ui,
                 &palette,
-                compact_badge_center(avatar_rect),
+                compact_badge_end(avatar_rect, chat.unread),
                 chat.unread,
                 chat.marked_unread,
                 chat.muted(crate::util::now()),
@@ -2858,10 +2874,12 @@ fn compact_row_ltr(app: &mut App, ui: &mut egui::Ui, chat: &Chat, reveal: bool) 
     response
 }
 
-/// Centre of the unread badge on a collapsed avatar. A "99+" badge, the
-/// widest, still ends inside the rail.
-fn compact_badge_center(avatar: Rect) -> egui::Pos2 {
-    pos2(avatar.right() - 10.0, avatar.top() + 2.0)
+/// The right end of the unread badge on a collapsed avatar. A wide count
+/// grows to the left, so "99+" stays inside the rail. The small mark without
+/// a count moves in, to touch the round photo.
+fn compact_badge_end(avatar: Rect, count: u32) -> egui::Pos2 {
+    let inset = if count > 0 { 0.0 } else { 4.0 };
+    pos2(avatar.right() - inset, avatar.top() + 2.0 + inset / 2.0)
 }
 
 fn context_menu(app: &mut App, ui: &mut fastframe_ui::MenuUi<'_>, chat: &Chat) {
@@ -4110,12 +4128,97 @@ mod tests {
         let mut width = 0.0;
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             let palette = Palette::dark();
-            width = widgets::badge(ui, &palette, compact_badge_center(avatar), 120, true);
+            let end = compact_badge_end(avatar, 120);
+            width = widgets::unread_indicator_right(ui, &palette, end, 120, false, true);
         });
         output.textures_delta.clear();
-        let center = compact_badge_center(avatar);
-        assert!(center.x + width / 2.0 <= rail.right(), "{width} too wide");
-        assert!(center.y - 10.0 >= rail.top(), "the badge fits its cell");
+        let end = compact_badge_end(avatar, 120);
+        assert!(end.x <= rail.right());
+        assert!(end.x - width >= rail.left(), "{width} too wide");
+        assert!(end.y - 10.0 >= rail.top(), "the badge fits its cell");
+    }
+
+    /// An unread chat is bright, also while muted, where only its badge is an
+    /// outline instead of filled. A chat that is read is quieter.
+    #[test]
+    fn unread_chats_stand_out_also_while_muted() {
+        use crate::model::{Delivery, LastMessage};
+
+        let (_directory, mut app, _ids, ctx) = rail_app(0);
+        let palette = app.palette;
+        for (unread, muted) in [(3, false), (3, true), (0, false), (0, true)] {
+            let mut chat = Chat::new("alice@s.whatsapp.net".to_owned(), "Alice".to_owned());
+            chat.last_activity = 1_700_000_000;
+            chat.unread = unread;
+            chat.muted_until = muted.then_some(0);
+            chat.last = Some(LastMessage {
+                from_me: false,
+                sender: "alice@s.whatsapp.net".to_owned(),
+                sender_name: None,
+                summary: "See you there".to_owned(),
+                full: "See you there".to_owned(),
+                labelled: true,
+                missed_call: false,
+                status: Delivery::Read,
+            });
+            app.chats = vec![chat];
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(320.0, 240.0))),
+                    ..Default::default()
+                },
+                |ui| {
+                    egui::CentralPanel::default().show(ui, |ui| {
+                        show(&mut app, ui);
+                    });
+                },
+            );
+            output.textures_delta.clear();
+            let painted = |wanted: &str, color: egui::Color32| {
+                output.shapes.iter().any(|clipped| match &clipped.shape {
+                    egui::Shape::Text(text) => {
+                        text.galley.text() == wanted
+                            && (text.override_text_color == Some(color)
+                                || text
+                                    .galley
+                                    .job
+                                    .sections
+                                    .iter()
+                                    .any(|section| section.format.color == color))
+                    }
+                    _ => false,
+                })
+            };
+            let square = |fill: egui::Color32, outlined: bool| {
+                output.shapes.iter().any(|clipped| match &clipped.shape {
+                    egui::Shape::Rect(rect) => {
+                        rect.rect.size() == vec2(20.0, 20.0)
+                            && rect.fill == fill
+                            && (rect.stroke.color == palette.accent && rect.stroke.width > 0.0)
+                                == outlined
+                    }
+                    _ => false,
+                })
+            };
+            let case = format!("unread {unread}, muted {muted}");
+            let (name, line) = if unread > 0 {
+                (palette.text, palette.text)
+            } else {
+                (read_name(&palette), palette.dim)
+            };
+            assert!(painted("Alice", name), "{case}: the name's colour");
+            assert!(painted("See you there", line), "{case}: the line's colour");
+            assert_eq!(
+                square(palette.accent, false),
+                unread > 0 && !muted,
+                "{case}: a filled badge"
+            );
+            assert_eq!(
+                square(palette.window, true),
+                unread > 0 && muted,
+                "{case}: an outlined badge"
+            );
+        }
     }
 
     /// Frame cost of the chat list search over a busy account with more

@@ -269,14 +269,15 @@ fn account_row(app: &App, ui: &mut egui::Ui, entry: &Entry) -> Option<RowClick> 
             Icon::Check.image(palette.accent, 16.0).paint_at(ui, check);
             text_right -= 24.0;
         } else if entry.unread > 0 {
-            let width = widgets::badge(
+            let width = widgets::unread_indicator_right(
                 ui,
                 &palette,
-                pos2(right - 12.0, rect.center().y),
+                pos2(right - 2.0, rect.center().y),
                 entry.unread,
+                false,
                 entry.muted,
             );
-            text_right -= width.max(24.0) + 4.0;
+            text_right -= width + 6.0;
         }
         let x = avatar.right() + 10.0;
         let max_width = (text_right - x).max(0.0);

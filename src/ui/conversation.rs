@@ -1486,11 +1486,11 @@ fn mention_picker(app: &mut App, ui: &mut egui::Ui, chat: &Chat, field: egui::Id
                 );
                 let everyone = id == crate::mentions::ALL_ID;
                 if everyone {
-                    ui.painter().circle_filled(
+                    ui.painter().add(crate::square::disc(
                         avatar.center(),
                         avatar.width() / 2.0,
                         palette.avatar(crate::util::hue(id)),
-                    );
+                    ));
                     theme::paint_icon(
                         ui,
                         Icon::Users,
@@ -5315,11 +5315,11 @@ fn typing_bubble(ui: &mut egui::Ui, view: &View<'_>, typers: &[(String, String, 
                     );
                     if index > 0 {
                         // Outline overlapping avatars with the chat background.
-                        ui.painter().circle_filled(
+                        ui.painter().add(crate::square::disc(
                             avatar.center(),
                             SENDER_AVATAR / 2.0 + 1.5,
                             palette.chat,
-                        );
+                        ));
                     }
                     widgets::paint_avatar(
                         ui,
@@ -12008,10 +12008,17 @@ fn group_invitation_card(
         title,
         &details,
         |ui, rect| {
-            card_disc(ui, &palette, own, rect, Icon::Users);
+            // The group's photo, round as every photo of a chat is.
+            let tint = if own { palette.text } else { palette.accent };
+            ui.painter().add(crate::square::disc(
+                rect.center(),
+                rect.width() / 2.0,
+                tint.gamma_multiply(0.16),
+            ));
+            theme::paint_icon(ui, Icon::Users, rect, 22.0, tint);
             if let Some(bytes) = message.thumbnail.as_deref() {
                 let uri = thumbnail_uri(ui.ctx(), &message.chat, &message.id, bytes);
-                paint_cover(ui, uri, rect, rect.width() / 2.0);
+                paint_cover(ui, uri, rect, crate::square::ROUND);
             }
         },
     );

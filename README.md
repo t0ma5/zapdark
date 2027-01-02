@@ -22,7 +22,8 @@ leaves out what a small app doesn't need.
 
 ## What is different from ZapFast
 
-- One dark look with thin lines and square corners. A light one is in the settings.
+- One dark look with thin lines and square corners. Only photos of people and groups are round. A light look is in the settings.
+- Unread chats are bright and carry their number in a square, also when they are muted. Read ones are quieter.
 - Messages have no bubbles. Your own have a thin line beside them.
 - Of several messages one person sends in the same minute, only the last shows the time. Point at another to see its own.
 - Notifications can say who wrote without showing the message.

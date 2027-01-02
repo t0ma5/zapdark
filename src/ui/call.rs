@@ -16,6 +16,7 @@ use crate::bidi::{PainterExt as _, ResponseExt as _};
 use crate::calls::{CallOutcome, CallPhase, CallUpdate, DeviceKind, PeerAudio, SilenceReason};
 use crate::i18n::{Locale, gettext};
 use crate::model::Action;
+use crate::square;
 use crate::theme::{self, Icon, Palette};
 use crate::ui::widgets;
 
@@ -1058,7 +1059,7 @@ fn faces(ui: &mut egui::Ui, palette: &Palette, people: &[&CallPerson]) {
         );
         // A ring of the window's colour keeps overlapping faces apart.
         ui.painter()
-            .circle_filled(at.center(), FACE / 2.0 + 2.0, palette.window);
+            .add(square::disc(at.center(), FACE / 2.0 + 2.0, palette.window));
         widgets::paint_avatar(
             ui,
             palette,
@@ -1074,9 +1075,9 @@ fn faces(ui: &mut egui::Ui, palette: &Palette, people: &[&CallPerson]) {
             Vec2::splat(FACE),
         );
         ui.painter()
-            .circle_filled(at.center(), FACE / 2.0 + 2.0, palette.window);
+            .add(square::disc(at.center(), FACE / 2.0 + 2.0, palette.window));
         ui.painter()
-            .circle_filled(at.center(), FACE / 2.0, palette.surface_active);
+            .add(square::disc(at.center(), FACE / 2.0, palette.surface_active));
         ui.painter().bidi_text(
             at.center(),
             egui::Align2::CENTER_CENTER,
@@ -1318,8 +1319,11 @@ fn muted_badge(ui: &egui::Ui, palette: &Palette, tile: Rect) {
 /// A call link's picture: a link on a plain disc, where a chat would have
 /// its photo.
 pub(crate) fn paint_link_avatar(ui: &egui::Ui, palette: &Palette, rect: Rect) {
-    ui.painter()
-        .circle_filled(rect.center(), rect.width() / 2.0, palette.surface_active);
+    ui.painter().add(square::disc(
+        rect.center(),
+        rect.width() / 2.0,
+        palette.surface_active,
+    ));
     theme::paint_icon(ui, Icon::Link, rect, rect.width() * 0.45, palette.text);
 }
 
@@ -1444,11 +1448,11 @@ fn person_tile(
     );
     if !person.joined {
         // Asked, not in yet: the face waits behind a veil.
-        ui.painter().circle_filled(
+        ui.painter().add(square::disc(
             face.center(),
             size / 2.0,
             tile_fill(palette).gamma_multiply(0.55),
-        );
+        ));
     }
     let label = Rect::from_min_size(
         egui::pos2(rect.left() + 10.0, face.bottom() + 8.0),

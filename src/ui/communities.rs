@@ -411,11 +411,11 @@ fn entry_row_ltr(app: &mut App, ui: &mut egui::Ui, entry: Entry<'_>) -> EntryRes
             widgets::paint_avatar(ui, &palette, lead, name, id, picture.as_deref());
         }
         Lead::Announcements => {
-            ui.painter().circle_filled(
+            ui.painter().add(crate::square::disc(
                 lead.center(),
                 row_layout::AVATAR / 2.0,
                 ANNOUNCEMENTS_COLOR.gamma_multiply(0.20),
-            );
+            ));
             Icon::Bell
                 .image(ANNOUNCEMENTS_COLOR, 22.0)
                 .paint_at(ui, Rect::from_center_size(lead.center(), Vec2::splat(22.0)));
@@ -443,10 +443,17 @@ fn entry_row_ltr(app: &mut App, ui: &mut egui::Ui, entry: Entry<'_>) -> EntryRes
         theme::medium(row_layout::NAME_SIZE)
     };
     let name_width = (right - stamp.size().x - 8.0 - left).max(0.0);
-    widgets::line(ui, entry.title, name_font, palette.text, name_width, 1).paint(
+    // A chat that is read steps back, as in the chat list; a community's own
+    // row is neither read nor unread.
+    let name_color = if entry.unread.is_some() && !unread && !entry.selected {
+        super::chats::read_name(&palette)
+    } else {
+        palette.text
+    };
+    widgets::line(ui, entry.title, name_font, name_color, name_width, 1).paint(
         ui,
         pos2(left, name_top),
-        palette.text,
+        name_color,
     );
     let mut line_right = right;
     if let Some((toggle, collapsed)) = &toggle {
@@ -488,15 +495,15 @@ fn entry_row_ltr(app: &mut App, ui: &mut egui::Ui, entry: Entry<'_>) -> EntryRes
     if entry.pinned {
         line_right = super::chats::pin_mark(ui, &palette, pos2(line_right, line_y + 8.0));
     }
-    let line_color = if unread {
-        palette.secondary
+    let (line_color, line_font) = if unread {
+        (palette.text, theme::medium(row_layout::LINE_SIZE))
     } else {
-        palette.dim
+        (palette.dim, theme::regular(row_layout::LINE_SIZE))
     };
     widgets::line(
         ui,
         entry.line,
-        theme::regular(row_layout::LINE_SIZE),
+        line_font,
         line_color,
         (line_right - left).max(0.0),
         1,
@@ -1299,10 +1306,10 @@ pub fn switcher_popup(
                     if let Some(c) = chat
                         && c.looks_unread()
                     {
-                        let w = widgets::unread_indicator(
+                        let w = widgets::unread_indicator_right(
                             ui,
                             &palette,
-                            pos2(badge_right - 10.0, rect.center().y),
+                            pos2(badge_right, rect.center().y),
                             c.unread,
                             c.marked_unread,
                             c.muted(crate::util::now()),

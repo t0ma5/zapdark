@@ -421,7 +421,7 @@ pub fn clickable_avatar(
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
     theme::reveal_focus(&response);
-    theme::focus_outline(ui, response.id, rect, size / 2.0);
+    theme::focus_outline(ui, response.id, rect, crate::square::ROUND);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
     if ui.is_rect_visible(rect) {
         paint_avatar(ui, palette, rect, name, id, picture);
@@ -444,7 +444,7 @@ pub fn paint_avatar(
         // side, and the chat list shows dozens of them at a tenth of that.
         let image = scaled_image(ui, picture, Vec2::splat(size))
             .fit_to_exact_size(Vec2::splat(size))
-            .corner_radius(size / 2.0);
+            .corner_radius(crate::square::ROUND);
         match image.load_for_size(ui.ctx(), Vec2::splat(size)) {
             Ok(egui::load::TexturePoll::Ready { .. }) => {
                 image.paint_at(ui, rect);
@@ -462,7 +462,8 @@ pub fn paint_avatar(
     }
     if !painted {
         let fill = palette.avatar(crate::util::hue(id));
-        ui.painter().rect_filled(rect, 0.0, fill);
+        ui.painter()
+            .rect_filled(rect, crate::square::ROUND, fill);
         match placeholder(name, id) {
             Placeholder::Icon(icon) => {
                 theme::paint_icon(ui, icon, rect, size * 0.5, Color32::WHITE);
@@ -506,8 +507,11 @@ pub fn paint_disappearing_badge(ui: &Ui, palette: &Palette, avatar: Rect) {
         pos2(avatar.right() - size * 0.15, avatar.bottom() - size * 0.15),
         Vec2::splat(size),
     );
-    ui.painter()
-        .circle_filled(rect.center(), size * 0.58, palette.surface);
+    ui.painter().add(crate::square::disc(
+        rect.center(),
+        size * 0.58,
+        palette.surface,
+    ));
     theme::paint_icon(ui, Icon::Timer, rect, size, palette.accent);
 }
 
@@ -565,6 +569,28 @@ pub fn badge(ui: &Ui, palette: &Palette, at: egui::Pos2, count: u32, muted: bool
     paint_badge(ui, palette, at, egui::Align::Center, count, muted)
 }
 
+/// The side of an unread badge with one digit; more make it wider.
+const BADGE_SIDE: f32 = 20.0;
+/// The side of the mark on a chat marked unread by hand.
+const UNREAD_MARK: f32 = 10.0;
+
+/// The square of an unread mark: filled, or outlined in a muted chat. Both
+/// are as bright, so a muted chat's unread messages are not overlooked.
+fn unread_square(ui: &Ui, palette: &Palette, rect: Rect, muted: bool) {
+    if muted {
+        // Opaque, for the badges that lie on a photo.
+        ui.painter().rect(
+            rect,
+            0.0,
+            palette.window,
+            egui::Stroke::new(1.0, palette.accent),
+            egui::StrokeKind::Inside,
+        );
+    } else {
+        ui.painter().rect_filled(rect, 0.0, palette.accent);
+    }
+}
+
 /// Paints an unread badge with its middle or its right end at `at`.
 fn paint_badge(
     ui: &Ui,
@@ -574,14 +600,19 @@ fn paint_badge(
     count: u32,
     muted: bool,
 ) -> f32 {
-    // The number alone, bright, or quiet in a muted chat.
-    let ink = if muted { palette.dim } else { palette.accent };
+    // A filled square, or only its outline in a muted chat.
+    let ink = if muted {
+        palette.accent
+    } else {
+        palette.on_accent
+    };
     let galley = ui
         .painter()
-        .bidi_layout_no_wrap(badge_label(count), theme::semibold(12.0), ink);
-    let width = galley.size().x.max(8.0);
-    let rect = egui::Align2([align, egui::Align::Center]).anchor_size(at, vec2(width, 20.0));
-    let top = optical_top(&galley, rect.center().y, 12.0);
+        .bidi_layout_no_wrap(badge_label(count), theme::semibold(11.5), ink);
+    let width = (galley.size().x + 10.0).max(BADGE_SIDE);
+    let rect = egui::Align2([align, egui::Align::Center]).anchor_size(at, vec2(width, BADGE_SIDE));
+    unread_square(ui, palette, rect, muted);
+    let top = optical_top(&galley, rect.center().y, 11.5);
     ui.painter().galley(
         pos2(rect.center().x - galley.size().x / 2.0, top),
         galley,
@@ -647,34 +678,9 @@ pub fn mention_badge(ui: &Ui, palette: &Palette, at: egui::Pos2) -> f32 {
     20.0
 }
 
-/// Empty unread reminder: the same round as a count badge, with no digit.
-pub fn unread_dot(ui: &Ui, palette: &Palette, at: egui::Pos2, muted: bool) -> f32 {
-    let fill = if muted { palette.dim } else { palette.accent };
-    ui.painter()
-        .rect_filled(Rect::from_center_size(at, Vec2::splat(8.0)), 0.0, fill);
-    8.0
-}
-
 /// The unread mark beside a chat: a numbered badge while messages are pending,
-/// an empty dot for a chat marked unread by hand, nothing otherwise.
-pub fn unread_indicator(
-    ui: &Ui,
-    palette: &Palette,
-    at: egui::Pos2,
-    count: u32,
-    marked: bool,
-    muted: bool,
-) -> f32 {
-    if count > 0 {
-        badge(ui, palette, at, count, muted)
-    } else if marked {
-        unread_dot(ui, palette, at, muted)
-    } else {
-        0.0
-    }
-}
-
-/// [`unread_indicator`] with its right end at `at`, however wide the count is.
+/// a small square for a chat marked unread by hand, nothing otherwise. Its
+/// right end is at `at`, however wide the count is.
 pub fn unread_indicator_right(
     ui: &Ui,
     palette: &Palette,
@@ -686,7 +692,10 @@ pub fn unread_indicator_right(
     if count > 0 {
         paint_badge(ui, palette, at, egui::Align::Max, count, muted)
     } else if marked {
-        unread_dot(ui, palette, at - vec2(4.0, 0.0), muted)
+        let center = at - vec2(UNREAD_MARK / 2.0, 0.0);
+        let mark = Rect::from_center_size(center, Vec2::splat(UNREAD_MARK));
+        unread_square(ui, palette, mark, muted);
+        UNREAD_MARK
     } else {
         0.0
     }
@@ -3313,14 +3322,6 @@ mod tests {
                 .iter()
                 .find_map(|clipped| match &clipped.shape {
                     egui::Shape::Rect(mark) if mark.fill == palette.accent => Some(mark.rect),
-                    // A count is its digits alone, at least as wide as the mark.
-                    egui::Shape::Text(text) => {
-                        let digits = Rect::from_min_size(text.pos, text.galley.size());
-                        Some(Rect::from_center_size(
-                            digits.center(),
-                            vec2(digits.width().max(8.0), digits.height()),
-                        ))
-                    }
                     _ => None,
                 })
                 .expect("a badge");

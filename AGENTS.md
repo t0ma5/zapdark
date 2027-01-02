@@ -25,6 +25,10 @@ ZapFast's and describes the shared code. Where the two differ, this section wins
   GIFs in messages play as before.
 - English and Spanish only, one flat look (`src/square.rs`), no bundled emoji
   font, no self-updater (`src/updates.rs` only asks GitHub for the newest release).
+- Only chat photos are round, with what stands in for one and the rings around
+  them: they ask `src/square.rs` for it (`ROUND`, `disc`, `ring`).
+- An unread chat's row is bright also while muted; a muted one's badge is an
+  outline instead of filled. Read chats step back (`chats::read_name`).
 - Messages have no bubbles (`is_card` says what keeps a thin border). The time
   shows once per minute and sender (`time_repeats`), and on hover.
 - `src/link_tidy.rs` takes trackers and AMP out of pasted and sent links and

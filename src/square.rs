@@ -1,15 +1,43 @@
-//! ZapDark's flat shapes: no rounded corners and no shadows, anywhere.
+//! ZapDark's flat shapes: no rounded corners and no shadows. Only the photos
+//! of people and groups are round.
 //!
 //! The interface asks for corner radii and shadows in more than a hundred
 //! places, and upstream keeps adding more. Instead of changing each one, this
 //! plugin goes over the shapes of a finished pass: every rectangle gets
-//! square corners (pictures are rectangles with a texture, so avatars become
-//! square too), circles become squares as large, and blurred rectangles,
-//! which is what shadows are, are not drawn. Lines, text and meshes stay as
-//! they are.
+//! square corners (pictures are rectangles with a texture, so they do too),
+//! circles become squares as large, and blurred rectangles, which is what
+//! shadows are, are not drawn. Lines, text and meshes stay as they are.
+//!
+//! A rectangle whose corner radius is [`ROUND`] is left alone. Photos, what
+//! stands in for one, and the rings around them ask for it: see [`disc`] and
+//! [`ring`].
 
 use egui::epaint::RectShape;
-use egui::{Context, CornerRadius, FullOutput, Rect, Shape, StrokeKind, Vec2};
+use egui::{Color32, Context, CornerRadius, FullOutput, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2};
+
+/// The corner radius that keeps a shape round: the largest there is, which
+/// egui cuts down to half the shape's side.
+pub const ROUND: f32 = 255.0;
+
+/// A filled circle that stays one, for what stands where a photo would.
+pub fn disc(center: Pos2, radius: f32, fill: Color32) -> Shape {
+    Shape::rect_filled(
+        Rect::from_center_size(center, Vec2::splat(radius * 2.0)),
+        ROUND,
+        fill,
+    )
+}
+
+/// A ring that stays round, for around a photo. `radius` reaches the middle
+/// of the line, as a circle's does.
+pub fn ring(center: Pos2, radius: f32, stroke: impl Into<Stroke>) -> Shape {
+    Shape::rect_stroke(
+        Rect::from_center_size(center, Vec2::splat(radius * 2.0)),
+        ROUND,
+        stroke,
+        StrokeKind::Middle,
+    )
+}
 
 struct Square;
 
@@ -33,6 +61,7 @@ pub fn install(ctx: &Context) {
 fn square(shape: &mut Shape) {
     match shape {
         Shape::Rect(rect) if rect.blur_width > 0.0 => *shape = Shape::Noop,
+        Shape::Rect(rect) if rect.corner_radius == CornerRadius::from(ROUND) => {}
         Shape::Rect(rect) => rect.corner_radius = CornerRadius::ZERO,
         Shape::Circle(circle) => {
             *shape = Shape::Rect(RectShape::new(
@@ -51,7 +80,7 @@ fn square(shape: &mut Shape) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui::{Color32, pos2, vec2};
+    use egui::{pos2, vec2};
 
     fn rect() -> Rect {
         Rect::from_min_size(pos2(0.0, 0.0), vec2(20.0, 20.0))
@@ -84,6 +113,21 @@ mod tests {
             panic!("a circle becomes a rectangle");
         };
         assert_eq!((square.rect, square.fill), (rect(), Color32::WHITE));
+    }
+
+    #[test]
+    fn discs_and_rings_around_photos_stay_round() {
+        for mut shape in [
+            disc(pos2(10.0, 10.0), 10.0, Color32::WHITE),
+            ring(pos2(10.0, 10.0), 10.0, (2.0, Color32::WHITE)),
+        ] {
+            square(&mut shape);
+            let Shape::Rect(round) = shape else {
+                panic!("it stays a rectangle with round corners");
+            };
+            assert_eq!(round.rect, rect());
+            assert_eq!(round.corner_radius, CornerRadius::from(ROUND));
+        }
     }
 
     #[test]

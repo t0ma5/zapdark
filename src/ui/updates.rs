@@ -277,7 +277,7 @@ fn row_ltr(app: &mut App, ui: &mut egui::Ui, group: &Group, actions: &mut Vec<Ac
         picture.as_deref(),
     );
     // The ring stands clear of the picture, inside the row's highlight.
-    ui.painter().circle_stroke(
+    ui.painter().add(crate::square::ring(
         avatar_rect.center(),
         layout::AVATAR / 2.0 + RING_GAP + RING_WIDTH / 2.0,
         (
@@ -288,7 +288,7 @@ fn row_ltr(app: &mut App, ui: &mut egui::Ui, group: &Group, actions: &mut Vec<Ac
                 palette.outline
             },
         ),
-    );
+    ));
     let left = rect.left() + layout::TEXT_LEFT;
     let right = rect.right() - layout::RIGHT_INSET;
     let (stamp_color, line_color) = if unseen {

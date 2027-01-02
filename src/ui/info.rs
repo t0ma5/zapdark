@@ -2219,8 +2219,11 @@ fn nav_row_ltr(
         }
         let tile =
             Rect::from_center_size(pos2(rect.left() + 16.0, rect.center().y), Vec2::splat(32.0));
-        ui.painter()
-            .circle_filled(tile.center(), 16.0, palette.accent.gamma_multiply(0.16));
+        ui.painter().add(crate::square::disc(
+            tile.center(),
+            16.0,
+            palette.accent.gamma_multiply(0.16),
+        ));
         theme::paint_icon(ui, icon, tile, 17.0, palette.accent);
         let line = widgets::line(
             ui,
@@ -2267,8 +2270,11 @@ fn invite_link(app: &mut App, ui: &mut egui::Ui, id: &str, can_reset: bool) {
     let state = state.unwrap_or(LinkState::Loading);
     let response = ui.horizontal(|ui| {
         let (tile, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
-        ui.painter()
-            .circle_filled(tile.center(), 16.0, palette.accent.gamma_multiply(0.16));
+        ui.painter().add(crate::square::disc(
+            tile.center(),
+            16.0,
+            palette.accent.gamma_multiply(0.16),
+        ));
         theme::paint_icon(ui, Icon::Link, tile, 17.0, palette.accent);
         ui.add_space(2.0);
         super::mirror::vertical(ui, |ui| {
