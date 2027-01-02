@@ -1731,6 +1731,7 @@ fn plain_sample(app: &mut App) {
         chat.last = Some(crate::model::LastMessage {
             labelled: last.content.labelled(),
             missed_call: last.content.is_missed_call(),
+            mentions: Vec::new(),
             from_me: last.from_me,
             sender: last.sender.clone(),
             sender_name: last.sender_name.clone(),

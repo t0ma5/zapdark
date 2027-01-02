@@ -13,7 +13,9 @@
 //! [`ring`].
 
 use egui::epaint::RectShape;
-use egui::{Color32, Context, CornerRadius, FullOutput, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2};
+use egui::{
+    Color32, Context, CornerRadius, FullOutput, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2,
+};
 
 /// The corner radius that keeps a shape round: the largest there is, which
 /// egui cuts down to half the shape's side.

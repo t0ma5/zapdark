@@ -1076,8 +1076,11 @@ fn faces(ui: &mut egui::Ui, palette: &Palette, people: &[&CallPerson]) {
         );
         ui.painter()
             .add(square::disc(at.center(), FACE / 2.0 + 2.0, palette.window));
-        ui.painter()
-            .add(square::disc(at.center(), FACE / 2.0, palette.surface_active));
+        ui.painter().add(square::disc(
+            at.center(),
+            FACE / 2.0,
+            palette.surface_active,
+        ));
         ui.painter().bidi_text(
             at.center(),
             egui::Align2::CENTER_CENTER,

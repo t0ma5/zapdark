@@ -462,8 +462,7 @@ pub fn paint_avatar(
     }
     if !painted {
         let fill = palette.avatar(crate::util::hue(id));
-        ui.painter()
-            .rect_filled(rect, crate::square::ROUND, fill);
+        ui.painter().rect_filled(rect, crate::square::ROUND, fill);
         match placeholder(name, id) {
             Placeholder::Icon(icon) => {
                 theme::paint_icon(ui, icon, rect, size * 0.5, Color32::WHITE);

@@ -1119,8 +1119,10 @@ fn starred_row_ltr(
     // named, the way the chat list previews one. Color emoji and wrapping go
     // through the same line helper as chat text.
     let summary = message.content.full_summary_in(app.locale);
-    let words =
-        app.resolve_mention_tokens(&crate::markup::preview(&summary, &app.mention_list(message)));
+    let words = app.resolve_mention_tokens(&crate::markup::preview(
+        &summary,
+        &app.mention_list(message),
+    ));
     let body = widgets::line(
         ui,
         &words,
