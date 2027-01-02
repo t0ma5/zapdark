@@ -4233,8 +4233,29 @@ impl App {
 
     /// Resolves message mentions for markup.
     pub fn mention_list(&self, message: &Message) -> Vec<crate::markup::Mention> {
-        message
-            .mentions
+        self.named_mentions(&message.mentions)
+    }
+
+    /// Plain text of a chat's last message, or part of it, with its mentions
+    /// named as the message itself names them, privacy ids included.
+    pub fn last_message_text(&self, text: &str, last: &crate::model::LastMessage) -> String {
+        self.resolve_mention_tokens(&crate::markup::plain(
+            text,
+            &self.named_mentions(&last.mentions),
+        ))
+    }
+
+    /// [`Self::last_message_text`] with its web links drawn short, for the
+    /// line under a chat's name.
+    pub fn last_message_line(&self, text: &str, last: &crate::model::LastMessage) -> String {
+        self.resolve_mention_tokens(&crate::markup::preview(
+            text,
+            &self.named_mentions(&last.mentions),
+        ))
+    }
+
+    fn named_mentions(&self, mentions: &[crate::model::MentionRef]) -> Vec<crate::markup::Mention> {
+        mentions
             .iter()
             .map(|mention| crate::markup::Mention {
                 user: mention.user.clone(),
@@ -4680,10 +4701,7 @@ impl App {
                 .collect();
             for chat in listed {
                 let preview = chat.last.as_ref().map(|last| {
-                    let text = crate::markup::plain(
-                        &self.resolve_mention_tokens(&last.full_in(locale)),
-                        &[],
-                    );
+                    let text = self.last_message_text(&last.full_in(locale), last);
                     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
                     if chat.is_group() && !last.from_me {
                         let sender =
