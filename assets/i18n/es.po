@@ -7006,3 +7006,15 @@ msgstr "Una app pequeña y rápida para tus chats de WhatsApp. Tus mensajes van 
 
 msgid "It is not made by WhatsApp or Meta. Using it may be against WhatsApp's terms and could get an account suspended."
 msgstr "No la hacen WhatsApp ni Meta. Usarla puede ir contra las condiciones de WhatsApp y podría causar la suspensión de una cuenta."
+
+msgid "Paste as plain text"
+msgstr "Pegar como texto sin formato"
+
+msgid "Current code"
+msgstr "Código actual"
+
+msgid "New code"
+msgstr "Código nuevo"
+
+msgid "Some cached files could not be deleted"
+msgstr "No se pudieron eliminar algunos archivos de la caché"

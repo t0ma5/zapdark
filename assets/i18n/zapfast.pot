@@ -6658,3 +6658,15 @@ msgstr ""
 #: src/ui/viewfinder.rs:131
 msgid "Take photo (Enter)"
 msgstr ""
+
+msgid "Paste as plain text"
+msgstr ""
+
+msgid "Current code"
+msgstr ""
+
+msgid "New code"
+msgstr ""
+
+msgid "Some cached files could not be deleted"
+msgstr ""

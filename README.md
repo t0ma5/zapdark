@@ -55,10 +55,12 @@ They were proposed to ZapFast by the people named here, and ZapDark has them alr
 - The mouse wheel moves a long draft in small steps ([#1873](https://github.com/crmne/zapfast/pull/1873), DigitGram).
 - Wide screenshots you paste look sharper before you send them
   ([#1867](https://github.com/crmne/zapfast/pull/1867), jay-tau).
+- Ctrl+Shift+V pastes as plain text again, for example cells from a spreadsheet
+  ([#1849](https://github.com/crmne/zapfast/pull/1849), UnityNimit).
 - In the chat with yourself, only "Delete for me" is offered
   ([#1856](https://github.com/crmne/zapfast/pull/1856), bhavaygrg).
 
-Everything ZapFast itself changed until 30 December 2026 is in as well.
+Everything ZapFast itself changed until 2 January 2027 is in as well.
 
 ![A photo open in ZapDark, with the X that closes it in the corner](docs/pictures/photo.png)
 

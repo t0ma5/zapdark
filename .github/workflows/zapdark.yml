@@ -134,6 +134,9 @@ jobs:
           shot info info 1280x800
           shot poll poll-voted 1280x800
           shot calls call-bubbles 1280x800
+          shot updates updates 1280x800
+          shot communities communities 1280x800
+          shot chat-rail rail 1280x800
           shot about about 1000x800
           shot settings-about settings-search=About 1000x600
           ls -la shots
