@@ -1,0 +1,107 @@
+# ZapDark for Linux on 64-bit PCs (x86_64). The tests on Linux are in zapdark.yml.
+# Runs only when started by hand:
+#   gh workflow run zapdark-linux.yml -R t0ma5/zapdark --ref zapdark -f source=1.0.2
+name: ZapDark for Linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Tag or branch to build (empty for the branch it is started on)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Linux x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    # As ZapFast's releases: built on Debian 12, it runs on that, Ubuntu 22.10,
+    # Fedora 37 and newer.
+    container: debian:12
+    steps:
+      - name: Build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git build-essential pkg-config \
+            libxkbcommon-dev libwayland-dev libgl1-mesa-dev libasound2-dev \
+            libpipewire-0.3-dev clang libclang-dev cmake perl
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-x86_64-release
+          cache-on-failure: true
+      - run: cargo build --locked --release
+      - name: Package
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          mkdir -p dist ZapDark
+          install -m755 target/release/zapfast ZapDark/zapdark
+          install -m755 packaging/linux/install.sh ZapDark/install.sh
+          install -m644 packaging/icons/zapfast.svg ZapDark/zapdark.svg
+          install -m644 LICENSE THIRD-PARTY-NOTICES.md assets/fonts/Montserrat-LICENSE.txt ZapDark/
+          tar --owner=0 --group=0 -czf "dist/ZapDark-$version-linux-x86_64.tar.gz" ZapDark
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ZapDark-linux-x86_64
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  # The finished download on a system without any of the build tools.
+  start:
+    name: First start
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ZapDark-linux-x86_64
+      - name: What a desktop has
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb desktop-file-utils libgl1 libegl1 libgl1-mesa-dri \
+            libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 \
+            libx11-6 libx11-xcb1 libxcursor1 libxi6 libxrandr2 libasound2t64 libpipewire-0.3-0t64
+      - name: Install from the download
+        run: |
+          tar xzf ZapDark-*.tar.gz
+          ./ZapDark/install.sh
+          desktop-file-validate ~/.local/share/applications/zapdark.desktop
+          ~/.local/bin/zapdark --version
+          if ldd ~/.local/bin/zapdark | grep 'not found'; then
+            echo "::error::a library is missing"
+            exit 1
+          fi
+      # Nothing of the window is kept: it may show a code to link a phone with.
+      - name: Start the app
+        timeout-minutes: 3
+        run: |
+          Xvfb :99 -screen 0 1280x900x24 > /dev/null 2>&1 &
+          sleep 2
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1
+          ~/.local/bin/zapdark > /dev/null 2>&1 &
+          app=$!
+          sleep 20
+          if ! kill -0 "$app" 2>/dev/null; then
+            wait "$app" && code=0 || code=$?
+            echo "::error::the app ended by itself after its start, with code $code"
+            exit 1
+          fi
+          kill "$app"
+      - name: Remove it again
+        run: |
+          ./ZapDark/install.sh remove
+          test ! -e ~/.local/bin/zapdark
+          test ! -e ~/.local/share/applications/zapdark.desktop

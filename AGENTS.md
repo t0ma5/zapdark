@@ -12,7 +12,9 @@ ZapFast's and describes the shared code. Where the two differ, this section wins
 - Work happens on the `zapdark` branch. ZapFast's changes are cherry-picked
   (`git cherry-pick -x`), never merged. Keep the difference to ZapFast small.
 - Only `.github/workflows/zapdark.yml` (tests, screenshots and the Windows ARM64
-  build) and `zapdark-macos.yml` (started by hand) run. ZapFast's are disabled.
+  build), `zapdark-macos.yml` and `zapdark-linux.yml` (both started by hand) run.
+  ZapFast's are disabled. Linux is one portable x86_64 file with
+  `packaging/linux/install.sh`, no packages for distributions.
 - Releases are tagged without a `v` (`1.0.0`), so they never clash with
   ZapFast's tags, and the version in `Cargo.toml` is the same number: the update
   check compares the two. Notes are in `packaging/release-notes/zapdark-*.md`.

@@ -66,8 +66,8 @@ Everything ZapFast itself changed until 2 January 2027 is in as well.
 
 ## Get it
 
-ZapDark is made for **Windows on ARM** and for **Macs with Apple silicon** (M1 or newer). Both are in
-[Releases](https://github.com/t0ma5/zapdark/releases).
+ZapDark is made for **Windows on ARM** and for **Macs with Apple silicon** (M1 or newer). There is also a version for
+**Linux** on 64-bit PCs (x86_64). All are in [Releases](https://github.com/t0ma5/zapdark/releases).
 
 **Windows**
 
@@ -80,9 +80,18 @@ ZapDark is made for **Windows on ARM** and for **Macs with Apple silicon** (M1 o
 2. Open ZapDark. macOS blocks it the first time, because it has no paid Apple certificate. Go to **System Settings**,
    **Privacy & Security**, scroll down, and choose **Open Anyway**.
 
+**Linux** (Debian 12, Ubuntu 22.10, Fedora 37 or newer)
+
+1. Download the `.tar.gz` and unpack it.
+2. Run `./install.sh` in the unpacked folder. It puts ZapDark in your app menu, without administrator rights.
+   `./install.sh remove` takes it out again.
+
+ZapDark keeps the key to your chats in the system's password store, such as GNOME Keyring or KWallet, so one must be running.
+The Linux version is tested automatically, but nobody uses it every day yet.
+
 Then, on your phone, open WhatsApp, go to **Settings**, **Linked devices**, **Link a device**, and scan the code.
 
-To update, put the new app in the place of the old one. Your chats and settings stay.
+To update, put the new app in the place of the old one (on Linux, run the new `./install.sh`). Your chats and settings stay.
 
 ## Good to know
 
@@ -91,8 +100,9 @@ could get an account suspended. Use it at your own risk. WhatsApp is a trademark
 
 ## For developers
 
-GitHub builds the app: see [zapdark.yml](.github/workflows/zapdark.yml) for Windows and
-[zapdark-macos.yml](.github/workflows/zapdark-macos.yml) for the Mac. To look at it without a WhatsApp account, with made-up chats:
+GitHub builds the app: see [zapdark.yml](.github/workflows/zapdark.yml) for Windows,
+[zapdark-macos.yml](.github/workflows/zapdark-macos.yml) for the Mac and
+[zapdark-linux.yml](.github/workflows/zapdark-linux.yml) for Linux. To look at it without a WhatsApp account, with made-up chats:
 
 ```sh
 cargo run --features demo -- --demo

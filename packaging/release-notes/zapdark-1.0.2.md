@@ -1,11 +1,12 @@
-Unread chats are easy to spot now, photos of people and groups are round, and everything ZapFast fixed until 2 January 2027 is in.
+Unread chats are easy to spot now, photos of people and groups are round, and everything ZapFast fixed until 2 January 2027 is in. ZapDark is now there for Linux too.
 
-**Download:** [Windows on ARM](https://github.com/t0ma5/zapdark/releases/download/1.0.2/ZapDark-1.0.2-windows-arm64.zip) · [Mac with Apple silicon](https://github.com/t0ma5/zapdark/releases/download/1.0.2/ZapDark-1.0.2-apple-silicon.dmg) (M1 or newer)
+**Download:** [Windows on ARM](https://github.com/t0ma5/zapdark/releases/download/1.0.2/ZapDark-1.0.2-windows-arm64.zip) · [Mac with Apple silicon](https://github.com/t0ma5/zapdark/releases/download/1.0.2/ZapDark-1.0.2-apple-silicon.dmg) (M1 or newer) · [Linux](https://github.com/t0ma5/zapdark/releases/download/1.0.2/ZapDark-1.0.2-linux-x86_64.tar.gz) (64-bit PC)
 
 - **Windows:** unpack the zip where you like and open `ZapDark.exe`. Windows may warn you, because the app is not signed: choose **More info**, then **Run anyway**.
 - **Mac:** open the `.dmg` and drag ZapDark to Applications. macOS blocks it the first time, because it has no paid Apple certificate: go to **System Settings**, **Privacy & Security**, scroll down, and choose **Open Anyway**.
+- **Linux** (Debian 12, Ubuntu 22.10, Fedora 37 or newer): unpack the file and run `./install.sh`. It puts ZapDark in your app menu, without administrator rights. A password store such as GNOME Keyring or KWallet must be running.
 
-To update, close ZapDark and put the new app in the place of the old one. Your chats and settings stay.
+To update on Windows or a Mac, close ZapDark and put the new app in the place of the old one. Your chats and settings stay.
 
 ## Changed
 
@@ -36,7 +37,7 @@ Proposed to ZapFast, and in ZapDark already:
 
 ## Good to know
 
-- The Mac version was tested automatically, but not yet with a real account.
+- The Mac and Linux versions were tested automatically, but not yet with a real account.
 - On Windows, an enlarged video can slow down, and scrolling can stop after the screen wakes. ZapFast has both bugs too, and there is no fix yet.
 - Group calls are experimental.
 - ZapDark is not made by WhatsApp or Meta. Using an app like this may be against WhatsApp's terms and could get an account suspended.
